@@ -179,4 +179,12 @@ def arrancar_android(fp):
     for src_f, dst_f in [(sdir + "/interfaz.html", BASE + "/src/interfaz.html"), (proot + "/config_nodo.json", CFG_PATH), (proot + "/feeds_rss.json", FEEDS_PATH)]:
         if os.path.exists(src_f) and (dst_f.endswith("interfaz.html") or not os.path.exists(dst_f)):
             open(dst_f, "wb").write(open(src_f, "rb").read())
+    cat_en_cart = os.path.join(DIR_CART, "catalogo_obras.sqlite")
+    if os.path.exists(cat_en_cart):
+        os.replace(cat_en_cart, DB_CAT)
+    carts = sorted([f for f in os.listdir(DIR_CART) if f.endswith(".sqlite") and f != "catalogo_obras.sqlite"])
+    if "cerebro_demotico.sqlite" in carts:
+        DB_MAIN = os.path.join(DIR_CART, "cerebro_demotico.sqlite")
+    elif carts:
+        DB_MAIN = os.path.join(DIR_CART, carts[0])
     arrancar()

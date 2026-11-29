@@ -132,6 +132,6 @@ async function impCart(inp){
     setTimeout(()=>location.reload(),1000);
   }catch(e){setEstado("lbl-imp-cart","st-err");out.textContent="Error al importar: "+e.message;}finally{inp.value="";}
 }
-window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();});
+window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();if(typeof cat==="function")cat();});
 
 </script></body></html>
