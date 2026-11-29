@@ -53,6 +53,7 @@ class App(BaseHTTPRequestHandler):
         r = json.dumps(d, ensure_ascii=False).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(r)
     def do_GET(self):
+      try:
         u = urlparse(self.path); q = parse_qs(u.query); cfg = get_cfg(); db_c, db_cat = rutas()
         if u.path == "/llms.txt":
             self.send_response(200); self.send_header("Content-Type", "text/plain; charset=utf-8"); self.end_headers(); self.wfile.write(open(os.path.join(BASE, "llms.txt"), "rb").read()); return
@@ -132,6 +133,9 @@ class App(BaseHTTPRequestHandler):
         elif u.path == "/api/simular_triada":
             cm, pg = repartir_plusvalia_fiduciaria(int(p1(q,"excedente","100000")), int(p1(q,"tau","1000")), {"Taller_A":240,"Taller_B":180,"Taller_C":120})
             self.j({"tokens": 0, "fondo_comun_tau": cm, "reparto_directo": pg})
+      except Exception as _e:
+        import traceback; self.j({"error": str(_e), "trace": traceback.format_exc(), "db_c": locals().get("db_c"), "db_cat": locals().get("db_cat")})
+
     def do_POST(self):
         u = urlparse(self.path); q = parse_qs(u.query)
         if u.path == "/api/purgar_rss":
