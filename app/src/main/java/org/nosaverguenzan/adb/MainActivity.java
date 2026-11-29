@@ -1,10 +1,12 @@
 package org.nosaverguenzan.adb;
-import android.content.Intent;
+import android.content.*;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.*;
+import android.print.*;
 import android.provider.OpenableColumns;
 import android.webkit.*;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.chaquo.python.*;
 import com.chaquo.python.android.AndroidPlatform;
@@ -15,7 +17,6 @@ import java.util.zip.GZIPInputStream;
 public class MainActivity extends AppCompatActivity {
     private WebView w;
     private ValueCallback<Uri[]> cb;
-    private boolean modoCartucho = false;
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -26,28 +27,52 @@ public class MainActivity extends AppCompatActivity {
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void abrirSelectorCartucho() {
-                modoCartucho = true;
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
                 startActivityForResult(i, 1002);
             }
+            @JavascriptInterface
+            public void imprimirPdf(String t) {
+                runOnUiThread(() -> {
+                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                    String j = (t != null && !t.isEmpty()) ? t : "Obra_ADB";
+                    pm.print(j, w.createPrintDocumentAdapter(j), new PrintAttributes.Builder().build());
+                });
+            }
         }, "AndroidNativo");
+        w.setDownloadListener((url, ua, cd, mt, len) -> new Thread(() -> {
+            try {
+                String fn = URLUtil.guessFileName(url, cd, mt);
+                if (cd != null && cd.contains("filename=\"")) {
+                    int s = cd.indexOf("filename=\"") + 10, e = cd.indexOf("\"", s);
+                    if (e > s) fn = cd.substring(s, e);
+                }
+                File dl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                dl.mkdirs();
+                File out = new File(dl, fn);
+                try (InputStream in = new URL(url).openStream(); FileOutputStream fo = new FileOutputStream(out)) {
+                    byte[] buf = new byte; int r;
+                    while ((r = in.read(buf)) != -1) fo.write(buf, 0, r);
+                }
+                final String ok = fn;
+                runOnUiThread(() -> Toast.makeText(this, "Guardado en Descargas: " + ok, Toast.LENGTH_LONG).show());
+            } catch (Throwable ex) {
+                runOnUiThread(() -> Toast.makeText(this, "Error descarga: " + ex.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        }).start());
         w.setWebChromeClient(new WebChromeClient() {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> fcb, FileChooserParams p) {
-                cb = fcb;
-                startActivityForResult(p.createIntent(), 1001);
-                return true;
+                cb = fcb; startActivityForResult(p.createIntent(), 1001); return true;
             }
         });
         setContentView(w);
         w.loadData("<body style='background:#000;color:#fff;font-family:monospace;padding:24px'><h3>Iniciando motor Python...</h3></body>", "text/html", "UTF-8");
         new Thread(() -> {
             try {
-                if (!Python.isStarted()) Python.start(new AndroidPlatform(MainActivity.this));
+                if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
                 File d = new File(getFilesDir(), "ecosistema_demotico");
-                new File(d, "db").mkdirs();
-                new File(d, "cartuchos").mkdirs();
+                new File(d, "db").mkdirs(); new File(d, "cartuchos").mkdirs();
                 File f = new File(getFilesDir(), "b.txt");
                 try (FileWriter fw = new FileWriter(f)) { fw.write(d.getAbsolutePath()); }
                 String p = f.getAbsolutePath();
@@ -57,8 +82,7 @@ public class MainActivity extends AppCompatActivity {
                 }).start();
                 for (int i = 0; i < 40; i++) {
                     try (Socket s = new Socket("127.0.0.1", 8080)) {
-                        runOnUiThread(() -> w.loadUrl("http://127.0.0.1:8080"));
-                        return;
+                        runOnUiThread(() -> w.loadUrl("http://127.0.0.1:8080")); return;
                     } catch (Exception ignored) { Thread.sleep(250); }
                 }
             } catch (Throwable t) { runOnUiThread(() -> w.loadData("<pre>" + android.util.Log.getStackTraceString(t) + "</pre>", "text/html", "UTF-8")); }
@@ -67,46 +91,34 @@ public class MainActivity extends AppCompatActivity {
 
     protected void onActivityResult(int q, int s, Intent d) {
         super.onActivityResult(q, s, d);
-        if (q == 1001 && cb != null) {
-            cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(s, d));
-            cb = null;
-        } else if (q == 1002 && s == RESULT_OK && d != null && d.getData() != null) {
+        if (q == 1001 && cb != null) { cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(s, d)); cb = null; }
+        else if (q == 1002 && s == RESULT_OK && d != null && d.getData() != null) {
             Uri uri = d.getData();
-            runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-wait');document.getElementById('imp-out').textContent='Copiando cartucho al almacenamiento interno...';", null));
+            runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-wait');document.getElementById('imp-out').textContent='Copiando cartucho...';", null));
             new Thread(() -> {
                 try {
-                    String name = "cartucho_importado.sqlite";
+                    String name = "cartucho.sqlite";
                     try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
-                        if (c != null && c.moveToFirst()) {
-                            int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                            if (idx >= 0) name = c.getString(idx);
-                        }
+                        if (c != null && c.moveToFirst() && c.getColumnIndex(OpenableColumns.DISPLAY_NAME) >= 0)
+                            name = c.getString(c.getColumnIndex(OpenableColumns.DISPLAY_NAME));
                     }
-                    File destDir = new File(new File(getFilesDir(), "ecosistema_demotico"), "cartuchos");
-                    destDir.mkdirs();
-                    boolean esGz = name.endsWith(".gz");
-                    String finalName = esGz ? name.substring(0, name.length() - 3) : name;
-                    if (finalName.equals("catalogo_obras.sqlite")) finalName = "cerebro_demotico.cat.sqlite";
-                    File outFile = new File(destDir, finalName);
-                    try (InputStream rawIn = getContentResolver().openInputStream(uri);
-                         InputStream in = esGz ? new GZIPInputStream(rawIn, 65536) : rawIn;
-                         OutputStream out = new BufferedOutputStream(new FileOutputStream(outFile), 65536)) {
-                        byte[] buf = new byte[65536];
-                        int r;
+                    File dir = new File(new File(getFilesDir(), "ecosistema_demotico"), "cartuchos"); dir.mkdirs();
+                    boolean gz = name.endsWith(".gz");
+                    String fn = gz ? name.substring(0, name.length() - 3) : name;
+                    if (fn.equals("catalogo_obras.sqlite")) fn = "cerebro_demotico.cat.sqlite";
+                    try (InputStream rIn = getContentResolver().openInputStream(uri);
+                         InputStream in = gz ? new GZIPInputStream(rIn, 65536) : rIn;
+                         OutputStream out = new BufferedOutputStream(new FileOutputStream(new File(dir, fn)), 65536)) {
+                        byte[] buf = new byte; int r;
                         while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
                     }
-                    final String okName = finalName;
-                    runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-ok');document.getElementById('imp-out').textContent='Éxito: " + okName + " importado. Recargando...';setTimeout(()=>location.reload(),900);", null));
+                    final String ok = fn;
+                    runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-ok');document.getElementById('imp-out').textContent='Éxito: " + ok + "';setTimeout(()=>location.reload(),900);", null));
                 } catch (Throwable ex) {
-                    final String msg = ex.getMessage() != null ? ex.getMessage().replace("'", "") : "Error de lectura";
-                    runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-err');document.getElementById('imp-out').textContent='Error: " + msg + "';", null));
+                    runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-err');document.getElementById('imp-out').textContent='Error';", null));
                 }
             }).start();
         }
     }
-
-    public void onBackPressed() {
-        if (w != null && w.canGoBack()) w.goBack();
-        else super.onBackPressed();
-    }
+    public void onBackPressed() { if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed(); }
 }

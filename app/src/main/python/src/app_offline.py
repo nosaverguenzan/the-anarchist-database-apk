@@ -1,3 +1,22 @@
+
+def _hilo_rss_aleatorio():
+    import random, time, datetime, threading
+    def _worker():
+        time.sleep(6)
+        while True:
+            try:
+                raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
+                items = raw["feeds"] if isinstance(raw, dict) and "feeds" in raw else raw
+                urls = [x.get("url") if isinstance(x, dict) else str(x) for x in items if x]
+                for u_rss in random.sample(urls, min(3, len(urls))):
+                    try: crawlear(u_rss)
+                    except Exception: pass
+                if urls:
+                    open(BASE + "/last_sync.txt", "w", encoding="utf-8").write(datetime.datetime.now().strftime("%d/%m/%Y %H:%M") + " (auto)")
+            except Exception: pass
+            time.sleep(900)
+    threading.Thread(target=_worker, daemon=True).start()
+
 import urllib.parse
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nucleo_v73 import ejecutar_auditoria_v73
@@ -123,7 +142,7 @@ class App(BaseHTTPRequestHandler):
             frags = unir_sin_solape([{"texto": r["contenido"]} for r in rows])
             if fmt == "print":
                 cuerpo = "".join("<p>" + f["texto"].replace("\n", "<br>") + "</p>" for f in frags)
-                hp = "<!DOCTYPE html><html><head><meta charset=utf-8><title>Libro</title><style>body{font-family:Georgia,serif;line-height:1.6;max-width:700px;margin:20px auto;padding:0px 16px}h1{border-bottom:2px solid #111;padding-bottom:8px}</style></head><body><h1>" + ob["titulo"] + "</h1><hr>" + cuerpo + "<script>window.onload=()=>window.print()</script></body></html>"
+                hp = "<!DOCTYPE html><html><head><meta charset=utf-8><title>Libro</title><style>body{font-family:Georgia,serif;line-height:1.6;max-width:700px;margin:20px auto;padding:0px 16px}h1{border-bottom:2px solid #111;padding-bottom:8px}</style></head><body><h1>" + ob["titulo"] + "</h1><hr>" + cuerpo + "<script>window.onload=()=>{if(window.AndroidNativo){AndroidNativo.imprimirPdf(document.querySelector('h1')?.textContent||'Obra');}else{window.print();}}</script></body></html>"
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(hp.encode()); return
             blob = generar_epub(ob["autor"], ob["titulo"], frags) if fmt == "epub" else generar_md(ob["autor"], ob["titulo"], frags)
             self.send_response(200); self.send_header("Content-Type", "application/epub+zip" if fmt=="epub" else "text/markdown; charset=utf-8"); self.send_header("Content-Disposition", 'attachment; filename="' + re.sub(r'[^\w\s-]', '', ob['autor']+' - '+ob['titulo']).strip()[:80] + '.' + fmt + '"'); self.end_headers(); self.wfile.write(blob)
@@ -209,4 +228,5 @@ def arrancar_android(fp):
     open(CFG_PATH, "w", encoding="utf-8").write(json.dumps(c_data, ensure_ascii=False, indent=2))
 
     init_db()
+    _hilo_rss_aleatorio()
     arrancar()

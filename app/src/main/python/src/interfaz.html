@@ -171,12 +171,12 @@ window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();if(typeof cat==="f
   const _f = window.fetch;
   window.fetch = async function(u, o){
     const s = String(u).includes("/api/rss/sync");
-    if(s) setEstado("btn-sync-rss","st-wait");
+    const bS=s?document.getElementById("btn-sync-rss"):null;if(bS){setEstado("btn-sync-rss","st-wait");bS.disabled=true;bS.textContent="↻ Sincronizando red (espera)...";}
     try{
       const r = await _f.apply(this, arguments);
-      if(s){ setEstado("btn-sync-rss", r.ok ? "st-ok" : "st-err"); cargarFeeds(); }
+      if(bS){setEstado("btn-sync-rss",r.ok?"st-ok":"st-err");bS.disabled=false;bS.textContent="↻ Sincronizar todas";cargarFeeds();}
       return r;
-    }catch(e){ if(s) setEstado("btn-sync-rss","st-err"); throw e; }
+    }catch(e){ if(bS){setEstado("btn-sync-rss","st-err");bS.disabled=false;bS.textContent="↻ Sincronizar todas";} throw e; }
   };
 })();
 </script></body></html>
