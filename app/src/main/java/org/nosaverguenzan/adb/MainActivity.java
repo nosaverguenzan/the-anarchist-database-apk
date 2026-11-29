@@ -1,4 +1,6 @@
 package org.nosaverguenzan.adb;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.*;
 import android.webkit.*;
 import androidx.appcompat.app.AppCompatActivity;
@@ -8,12 +10,22 @@ import java.io.*;
 import java.net.*;
 
 public class MainActivity extends AppCompatActivity {
+    private WebView w;
+    private ValueCallback<Uri[]> cb;
+
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        WebView w = new WebView(this);
+        w = new WebView(this);
         w.getSettings().setJavaScriptEnabled(true);
         w.getSettings().setDomStorageEnabled(true);
         w.setWebViewClient(new WebViewClient());
+        w.setWebChromeClient(new WebChromeClient() {
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> fcb, FileChooserParams p) {
+                cb = fcb;
+                startActivityForResult(p.createIntent(), 1001);
+                return true;
+            }
+        });
         setContentView(w);
         w.loadData("<body style='background:#000;color:#fff;font-family:monospace;padding:24px'><h3>Iniciando motor Python...</h3></body>", "text/html", "UTF-8");
         new Thread(() -> {
@@ -37,5 +49,18 @@ public class MainActivity extends AppCompatActivity {
                 }
             } catch (Throwable t) { runOnUiThread(() -> w.loadData("<pre>" + android.util.Log.getStackTraceString(t) + "</pre>", "text/html", "UTF-8")); }
         }).start();
+    }
+
+    protected void onActivityResult(int q, int s, Intent d) {
+        super.onActivityResult(q, s, d);
+        if (q == 1001 && cb != null) {
+            cb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(s, d));
+            cb = null;
+        }
+    }
+
+    public void onBackPressed() {
+        if (w != null && w.canGoBack()) w.goBack();
+        else super.onBackPressed();
     }
 }
