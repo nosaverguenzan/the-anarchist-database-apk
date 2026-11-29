@@ -1,0 +1,12 @@
+# THE ANARCHIST DATABASE — NODO DEMÓTICO L5/L7 (ARCH_PARAMS_2026_V73)
+> Imprenta criptográfica de bolsillo, emulador de bibliotecas offline y nodo L5 del Ecosistema Demótico Zero-Token (CC0).
+> INVARIANTES: TOKEN_ECONOMY=0 | ARITHMETIC_MODE=INT_ONLY | STATE_PRUNING=O(1) | RLVR_GRPO>=0.80 | GROUNDING=SHA-256
+
+## Matriz V7.3 (Fases 0..7)
+- FASE 0 (formal-specs) -> FASE 1 (cypher-pop) -> FASE 2 (cypher-consensus) -> FASE 3 (coop-erp) -> FASE 4 (demos-gov) -> FASE 5 (fiscal-commons) -> FASE 6 (demos-ai-mcp [ACTIVO EN ESTE NODO]) -> FASE 7 (federation-l7-prune)
+
+## Endpoints Locales
+- GET / : Interfaz web offline (Consultor, Índice, Tríada A/B/C + Mochila L7, SHA-256, Ajustes/RSS)
+- GET /api/buscar?q=...&lang=... : Búsqueda FTS5 verificada por SHA-256
+- GET /api/simular_v63 : Ejecución de contratos V7.3 (Mochila Multidimensional + Desempate Cruzado + Poda O(1) + RLVR)
+- GET /llms.txt : Manifiesto legible por máquinas del nodo

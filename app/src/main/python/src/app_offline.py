@@ -1,0 +1,165 @@
+from nucleo_v73 import ejecutar_auditoria_v73
+from ingestar_rss import crawlear, sincronizar_todos, purgar_morralla, FEEDS_PATH
+import re
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib, json, os, sqlite3
+from urllib.parse import parse_qs, urlparse
+from triada_institucional import repartir_plusvalia_fiduciaria
+from exportar_obra import generar_epub, generar_md
+from limpiador_texto import unir_sin_solape, limpiar_fragmento_visual
+
+BASE = os.path.expanduser("~/ecosistema_demotico")
+import glob, gzip, shutil
+for carpeta in ("db", "cartuchos"):
+    d_abs = os.path.join(BASE, carpeta)
+    os.makedirs(d_abs, exist_ok=True)
+    for gz in glob.glob(os.path.join(d_abs, "*.sqlite.gz")):
+        dest = gz[:-3]
+        if not os.path.exists(dest):
+            print(f"[AUTOEXEC] Descomprimiendo {os.path.basename(gz)}...")
+            with gzip.open(gz, "rb") as f_in, open(dest, "wb") as f_out:
+                shutil.copyfileobj(f_in, f_out)
+
+CART_DIR = os.path.join(BASE, "cartuchos")
+CFG_PATH = os.path.join(BASE, "config_nodo.json")
+DB_E = os.path.join(BASE, "db", "estado_lector.sqlite")
+HTML = os.path.join(BASE, "src", "interfaz.html")
+
+def coincide_idioma(txt, lg):
+    if not lg: return True
+    t = " " + txt.lower() + " "
+    pistas = {
+        "es": (" el ", " la ", " los ", " las ", " del ", " que ", " por ", " para ", " con ", " una "),
+        "en": (" the ", " and ", " of ", " to ", " in ", " that ", " with ", " for ", " is "),
+        "fr": (" les ", " des ", " dans ", " pour ", " est ", " avec ", " sur ", " une "),
+        "it": (" il ", " che ", " per ", " non ", " sono ", " della ", " gli ", " una "),
+        "de": (" der ", " die ", " das ", " und ", " ist ", " nicht ", " mit ", " für ")
+    }
+    return sum(1 for w in pistas.get(lg, ()) if w in t) >= 2
+
+def p1(q, k, d=""):
+    return next(iter(q.get(k, ())), d)
+
+def get_cfg():
+    return json.load(open(CFG_PATH, encoding="utf-8"))
+
+def rutas():
+    c = get_cfg().get("cartucho_activo")
+    return os.path.join(CART_DIR, c), os.path.join(CART_DIR, c.replace(".sqlite", ".cat.sqlite"))
+
+def ro(p):
+    c = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    c.row_factory = sqlite3.Row
+    return c
+
+def init_db():
+    c = sqlite3.connect(DB_E)
+    c.executescript("CREATE TABLE IF NOT EXISTS mp(cart TEXT PRIMARY KEY, oid INT, frag INT); CREATE TABLE IF NOT EXISTS hist(k TEXT PRIMARY KEY, ult INT, ok INT);")
+    c.commit(); c.close()
+class App(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def j(self, d):
+        r = json.dumps(d, ensure_ascii=False).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(r)
+    def do_GET(self):
+        u = urlparse(self.path); q = parse_qs(u.query); cfg = get_cfg(); db_c, db_cat = rutas()
+        if u.path == "/llms.txt":
+            self.send_response(200); self.send_header("Content-Type", "text/plain; charset=utf-8"); self.end_headers(); self.wfile.write(open(os.path.join(BASE, "llms.txt"), "rb").read()); return
+        elif u.path == "/api/simular_v63":
+            self.j(ejecutar_auditoria_v73()); return
+        elif u.path == "/":
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(open(HTML, "rb").read())
+        elif u.path == "/api/config":
+            cs = sorted([f for f in os.listdir(CART_DIR) if f.endswith(".sqlite") and not f.endswith(".cat.sqlite")])
+            self.j({"cfg": cfg, "cartuchos": cs})
+        elif u.path == "/api/buscar":
+            c = ro(db_c); cat = ro(db_cat)
+            q_str = p1(q, "q")
+            ord_sql = "bm25(corpus_fts)" if '"' in q_str else "RANDOM()"
+            rows = c.execute(f"SELECT d.archivo_origen, d.indice_fragmento, d.contenido, d.sha256_fragmento FROM corpus_fts JOIN corpus_doctrinal d ON corpus_fts.rowid=d.id WHERE corpus_fts MATCH ? ORDER BY {ord_sql} LIMIT 180 OFFSET ?", (q_str, int(p1(q,"off","0")))).fetchall()
+            v, v_ob, out = set(), set(), []
+            lg = p1(q, "lang")
+            for f in rows:
+                if not coincide_idioma(f["contenido"], lg): continue
+                h = f["sha256_fragmento"]
+                if h in v or hashlib.sha256(f["contenido"].encode()).hexdigest() != h: continue
+                v.add(h)
+                ob = cat.execute("SELECT id, autor, titulo, frag_inicio, frag_fin FROM obras WHERE archivo=? AND frag_inicio<=? AND frag_fin>=? LIMIT 1", (f["archivo_origen"], f["indice_fragmento"], f["indice_fragmento"])).fetchone()
+                cap = cat.execute("SELECT titulo_cap, frag_inicio FROM capitulos WHERE archivo=? AND frag_inicio<=? ORDER BY frag_inicio DESC LIMIT 1", (f["archivo_origen"], f["indice_fragmento"])).fetchone()
+                pag = ((f["indice_fragmento"] - ob["frag_inicio"]) // 2) + 1 if ob else 1
+                tot_p = max(1, ((ob["frag_fin"] - ob["frag_inicio"]) // 2) + 1) if ob else 1
+                au = ob["autor"] if (ob and ob["autor"] not in ("Autoría Histórica", "Archivo")) else ""
+                out.append({"obra_id": ob["id"] if ob else 1, "obra_inicio": ob["frag_inicio"] if ob else 0, "cap_inicio": cap["frag_inicio"] if cap else f["indice_fragmento"], "tiene_cap": bool(cap), "autor": au, "obra": ob["titulo"] if ob else f["archivo_origen"], "capitulo": cap["titulo_cap"] if cap else "Sección general", "pagina": f"Pág. {pag} de {tot_p}", "fuente": f["archivo_origen"], "sha256": h, "texto": limpiar_fragmento_visual(f["contenido"])})
+                if ob and ob["id"] in v_ob: continue
+                if ob: v_ob.add(ob["id"])
+                if len(out) >= 35: break
+            c.close(); cat.close(); self.j(out)
+        elif u.path == "/api/catalogo":
+            cat = ro(db_cat); l = p1(q,"letra"); f = f"{l}%" if l else f"%{p1(q,'q')}%"
+            obs = cat.execute("SELECT MIN(id) as id, MIN(archivo) as archivo, MAX(autor) as autor, titulo, MIN(frag_inicio) as frag_inicio, MAX(frag_fin) as frag_fin FROM obras WHERE autor LIKE ? OR titulo LIKE ? GROUP BY LOWER(titulo) ORDER BY (CASE WHEN ?='rss_feed.sqlite' THEN -MIN(id) ELSE 0 END), (CASE WHEN UPPER(SUBSTR(TRIM(titulo),1,1)) BETWEEN 'A' AND 'Z' THEN 0 ELSE 1 END), TRIM(titulo) ASC LIMIT 1000", (cfg.get("cartucho_activo"), f, f)).fetchall(); cat.close()
+            e = sqlite3.connect(DB_E); e.row_factory = sqlite3.Row; hs = {r["k"]: dict(r) for r in e.execute("SELECT * FROM hist").fetchall()}; e.close()
+            ca = cfg.get("cartucho_activo")
+            self.j({"obras": [{"id": o["id"], "archivo": o["archivo"], "autor": "" if o["autor"] in ("Autoría Histórica","Archivo") else o["autor"], "titulo": o["titulo"], "paginas": max(1, ((o["frag_fin"]-o["frag_inicio"])//2)+1), "ultimo": hs.get(f"{ca}:{o['id']}",{}).get("ult", o["frag_inicio"]), "completado": bool(hs.get(f"{ca}:{o['id']}",{}).get("ok",0))} for o in obs]})
+        elif u.path == "/api/capitulos":
+            cat = ro(db_cat); cs = cat.execute("SELECT titulo_cap, MIN(frag_inicio) as frag_inicio FROM capitulos WHERE obra_id=? GROUP BY titulo_cap ORDER BY MIN(frag_inicio)", (int(p1(q,"oid","1")),)).fetchall(); cat.close()
+            self.j([{"titulo": c["titulo_cap"], "inicio": c["frag_inicio"]} for c in cs])
+        elif u.path == "/api/sig_capitulo":
+            oid, fg = int(p1(q,"oid","1")), int(p1(q,"frag","0"))
+            cat = ro(db_cat); nc = cat.execute("SELECT frag_inicio FROM capitulos WHERE obra_id=? AND frag_inicio>? ORDER BY frag_inicio LIMIT 1", (oid, fg)).fetchone()
+            if nc: cat.close(); self.j({"oid": oid, "inicio": nc["frag_inicio"]}); return
+            no = cat.execute("SELECT id, frag_inicio FROM obras WHERE id>? ORDER BY id LIMIT 1", (oid,)).fetchone(); cat.close()
+            self.j({"oid": no["id"], "inicio": no["frag_inicio"]} if no else {})
+        elif u.path == "/api/leer_obra":
+            oid, ini = int(p1(q,"oid","1")), int(p1(q,"inicio","-1"))
+            cat = ro(db_cat); ob = cat.execute("SELECT * FROM obras WHERE id=?", (oid,)).fetchone()
+            sig = cat.execute("SELECT id, autor, titulo FROM obras WHERE id>? ORDER BY id LIMIT 1", (oid,)).fetchone(); cat.close()
+            if not ob: self.j({"fragmentos": []}); return
+            if ini < ob["frag_inicio"]: ini = ob["frag_inicio"]
+            c = ro(db_c); rows = c.execute("SELECT indice_fragmento, contenido, sha256_fragmento FROM corpus_doctrinal WHERE archivo_origen=? AND indice_fragmento>=? AND indice_fragmento<=? ORDER BY indice_fragmento LIMIT 12", (ob["archivo"], ini, ob["frag_fin"])).fetchall(); c.close()
+            fs = unir_sin_solape([{"indice": f["indice_fragmento"], "sha256": f["sha256_fragmento"], "texto": f["contenido"]} for f in rows])
+            if fs:
+                ult = fs[-1]["indice"]; ca = cfg.get("cartucho_activo"); e = sqlite3.connect(DB_E)
+                e.execute("INSERT OR REPLACE INTO mp VALUES(?,?,?)", (ca, oid, ini))
+                e.execute("INSERT OR REPLACE INTO hist VALUES(?,?,?)", (f"{ca}:{oid}", ult, 1 if ult>=ob["frag_fin"] else 0)); e.commit(); e.close()
+            tit = f"{ob['autor']} — {ob['titulo']}" if ob["autor"] not in ("Autoría Histórica","Archivo","") else ob["titulo"]
+            stit = (f"{sig['autor']} — {sig['titulo']}" if sig['autor'] not in ("Autoría Histórica","Archivo","") else sig['titulo']) if sig else ""
+            self.j({"oid": oid, "siguiente_oid": sig["id"] if sig else None, "siguiente_titulo": stit, "titulo": tit, "fragmentos": fs})
+        elif u.path == "/api/exportar":
+            oid, fmt = int(p1(q,"oid","1")), p1(q,"fmt","epub")
+            cat = ro(db_cat); ob = cat.execute("SELECT * FROM obras WHERE id=?", (oid,)).fetchone(); cat.close()
+            c = ro(db_c); rows = c.execute("SELECT contenido FROM corpus_doctrinal WHERE archivo_origen=? AND indice_fragmento>=? AND indice_fragmento<=? ORDER BY indice_fragmento", (ob["archivo"], ob["frag_inicio"], ob["frag_fin"])).fetchall(); c.close()
+            frags = unir_sin_solape([{"texto": r["contenido"]} for r in rows])
+            if fmt == "print":
+                cuerpo = "".join("<p>" + f["texto"].replace("\n", "<br>") + "</p>" for f in frags)
+                hp = "<!DOCTYPE html><html><head><meta charset=utf-8><title>Libro</title><style>body{font-family:Georgia,serif;line-height:1.6;max-width:700px;margin:20px auto;padding:0px 16px}h1{border-bottom:2px solid #111;padding-bottom:8px}</style></head><body><h1>" + ob["titulo"] + "</h1><hr>" + cuerpo + "<script>window.onload=()=>window.print()</script></body></html>"
+                self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(hp.encode()); return
+            blob = generar_epub(ob["autor"], ob["titulo"], frags) if fmt == "epub" else generar_md(ob["autor"], ob["titulo"], frags)
+            self.send_response(200); self.send_header("Content-Type", "application/epub+zip" if fmt=="epub" else "text/markdown; charset=utf-8"); self.send_header("Content-Disposition", f'attachment; filename="{re.sub(r'[^\w\s-]', '', ob['autor']+' - '+ob['titulo']).strip()[:80]}.{fmt}"'); self.end_headers(); self.wfile.write(blob)
+        elif u.path == "/api/marcapaginas":
+            e = sqlite3.connect(DB_E); f = e.execute("SELECT oid, frag FROM mp WHERE cart=?", (cfg.get("cartucho_activo"),)).fetchone(); e.close()
+            self.j({"oid": f[0], "inicio": f[1]} if f else {})
+        elif u.path == "/api/simular_triada":
+            cm, pg = repartir_plusvalia_fiduciaria(int(p1(q,"excedente","100000")), int(p1(q,"tau","1000")), {"Taller_A":240,"Taller_B":180,"Taller_C":120})
+            self.j({"tokens": 0, "fondo_comun_tau": cm, "reparto_directo": pg})
+    def do_POST(self):
+        u = urlparse(self.path); q = parse_qs(u.query)
+        if u.path == "/api/purgar_rss":
+            self.j({"ok": True, "borradas": purgar_morralla()})
+        elif u.path == "/api/sincronizar_rss":
+            tot, ok_f, total_f = sincronizar_todos()
+            self.j({"ok": True, "nuevos": tot, "activos": ok_f, "total": total_f})
+        elif u.path == "/api/feeds":
+            self.j(json.load(open(FEEDS_PATH)) if os.path.exists(FEEDS_PATH) else [])
+        elif u.path == "/api/crawlear_rss":
+            try:
+                n, canal = crawlear(p1(q, "url"))
+                self.j({"ok": True, "nuevos": n, "canal": canal})
+            except Exception as ex:
+                self.j({"ok": False, "error": str(ex)})
+        elif u.path == "/api/cambiar_cartucho":
+            cfg = get_cfg(); cfg["cartucho_activo"] = p1(q,"c"); json.dump(cfg, open(CFG_PATH,"w"), indent=2); self.j({"ok": True})
+        elif u.path == "/api/reset_historial":
+            e = sqlite3.connect(DB_E); e.executescript("DELETE FROM mp; DELETE FROM hist;"); e.commit(); e.close(); self.j({"ok": True})
+
+if __name__ == "__main__":
+    init_db(); print("ACTIVO en http://127.0.0.1:8080"); ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()

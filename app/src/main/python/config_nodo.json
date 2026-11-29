@@ -1,0 +1,12 @@
+{
+  "titulo": "THE ANARCHIST DATABASE",
+  "subtitulo": "Emulador de Bibliotecas Offline \u00b7 Cero Tokens \u00b7 SHA-256",
+  "cartucho_activo": "cerebro_demotico.sqlite",
+  "skin": {
+    "bg": "#FAFAFA",
+    "fg": "#111111",
+    "card": "#FFFFFF",
+    "fuente": "Georgia, serif"
+  },
+  "url_apoyo": ""
+}

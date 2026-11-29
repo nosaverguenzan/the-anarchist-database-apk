@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+android {
+    namespace 'org.nosaverguenzan.adb'
+    compileSdk 34
+    defaultConfig {
+        applicationId "org.nosaverguenzan.adb"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0-beta"
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+chaquopy {
+    defaultConfig { version = "3.11" }
+}
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
