@@ -123,7 +123,7 @@ class App(BaseHTTPRequestHandler):
                 hp = "<!DOCTYPE html><html><head><meta charset=utf-8><title>Libro</title><style>body{font-family:Georgia,serif;line-height:1.6;max-width:700px;margin:20px auto;padding:0px 16px}h1{border-bottom:2px solid #111;padding-bottom:8px}</style></head><body><h1>" + ob["titulo"] + "</h1><hr>" + cuerpo + "<script>window.onload=()=>window.print()</script></body></html>"
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(hp.encode()); return
             blob = generar_epub(ob["autor"], ob["titulo"], frags) if fmt == "epub" else generar_md(ob["autor"], ob["titulo"], frags)
-            self.send_response(200); self.send_header("Content-Type", "application/epub+zip" if fmt=="epub" else "text/markdown; charset=utf-8"); self.send_header("Content-Disposition", f'attachment; filename="{re.sub(r'[^\w\s-]', '', ob['autor']+' - '+ob['titulo']).strip()[:80]}.{fmt}"'); self.end_headers(); self.wfile.write(blob)
+            self.send_response(200); self.send_header("Content-Type", "application/epub+zip" if fmt=="epub" else "text/markdown; charset=utf-8"); self.send_header("Content-Disposition", 'attachment; filename="' + re.sub(r'[^\w\s-]', '', ob['autor']+' - '+ob['titulo']).strip()[:80] + '.' + fmt + '"'); self.end_headers(); self.wfile.write(blob)
         elif u.path == "/api/marcapaginas":
             e = sqlite3.connect(DB_E); f = e.execute("SELECT oid, frag FROM mp WHERE cart=?", (cfg.get("cartucho_activo"),)).fetchone(); e.close()
             self.j({"oid": f[0], "inicio": f[1]} if f else {})
