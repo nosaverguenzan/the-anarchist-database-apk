@@ -42,7 +42,7 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
 <button class="tbtn" onclick="tab('t2',this)">II. Índice</button>
 <button class="tbtn" onclick="tab('t3',this)">III. Tríada A/B/C</button>
 <button class="tbtn" onclick="tab('t4',this)">IV. SHA-256</button>
-<button class="tbtn" onclick="tab('t5',this)">V. Ajustes</button>
+<button class="tab" onclick="verTab('t5',this)">V. Fuentes RSS</button><button class="tab" onclick="verTab('t6',this)">VI. Ajustes</button>
 </div>
 <div id="vis" class="box" style="display:none">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #111;padding-bottom:8px;margin-bottom:10px"><button class="btn" onclick="cerrarLector(true)">← Volver</button><div><button class="btno" onclick="expObra('epub')">EPUB</button><button class="btno" onclick="expObra('md')">MD</button><button class="btno" onclick="expObra('print')">PDF Completo</button></div></div>
@@ -59,7 +59,7 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
 <div id="t2" class="pnl"><div id="cat-box" class="box"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center"><input id="qc" style="flex:1;min-width:160px" placeholder="Filtrar por autor o título..." oninput="letraCat='';cat()"><button class="btno" onclick="contMP()">Continuar</button><button class="btno" onclick="rstH()">Reset leídos</button><label style="font-size:.8rem"><input type="checkbox" id="hid-ok" onchange="cat()"> Ocultar leídos</label><span style="font-size:.8rem">Mín. págs: <input type="number" id="min-p" value="1" min="1" style="width:55px;padding:4px" onchange="cat()"></span></div><div id="abc" style="display:flex;flex-wrap:wrap;gap:3px;margin:8px 0"></div><div id="cat"></div></div></div>
 <div id="t3" class="pnl"><div class="box"><h3>La Tríada Institucional (Sin Tokens · Enteros INT_ONLY)</h3><p style="font-size:.9rem">• <strong>A. Coop-ERP:</strong> Reparto de plusvalía (<code>100% - tau</code>) y crédito mutuo.<br>• <strong>B. Demos-Gov:</strong> Votación Schulze y revocación.<br>• <strong>C. Fiscal-Commons:</strong> Presupuesto común con techo administrativo.</p><hr style="border:0;border-top:1px solid #CCC;margin:12px 0"><label>Excedente (céntimos):</label><input type="number" id="exc" value="100000" style="width:100%;margin:4px 0 10px"><label>Tau (1000 = 10%):</label><input type="number" id="tau" value="1000" style="width:100%;margin:4px 0 10px"><button class="btn" onclick="sim()">Simular Reparto Coop-ERP</button> <button class="btno" onclick="audV63()">Auditar Invariantes V7.3 (Mochila + Poda O(1) + RLVR)</button><pre id="out3" style="background:#F0F0F0;padding:10px;overflow-x:auto;font-size:.82rem"></pre></div></div>
 <div id="t4" class="pnl"><div class="box"><h3>Verificación SHA-256 Local</h3><input type="file" id="fsha" onchange="sha()"><div id="out4" class="meta" style="margin-top:10px;color:#111"></div></div></div>
-<div id="t5" class="pnl"><div class="box"><h3>Ajustes y Manual del Emulador</h3><p><strong>Cartucho activo:</strong><br><select id="sel-cart" style="width:100%;margin-top:6px" onchange="chgCart(this.value)"></select></p><hr style="border:0;border-top:1px solid #CCC;margin:16px 0"><p><strong>Alimentar Cartucho RSS (Prensa y Blogs Libres):</strong><br><span class="meta">Introduce una URL RSS/Atom para crawlear sus artículos en <code>rss_feed.sqlite</code>:</span><div style="display:flex;gap:6px;margin-top:6px"><input id="rss-url" style="flex:1" placeholder="https://theanarchistlibrary.org"><button class="btn" onclick="crawlRss()">Añadir y Crawlear</button></div><div style="margin-top:8px"><button class="btn" onclick="syncAllRss()">↻ Sincronizar red de colectivos (27 fuentes)</button> <button class="btno" onclick="purgarRss()">Purgar morralla guardada</button></div><div id="rss-out" class="meta" style="margin-top:6px;color:#111"></div></p><hr style="border:0;border-top:1px solid #CCC;margin:16px 0"><p><strong>1. Crear cartucho propio desde el móvil:</strong><br><code>python3 ~/ecosistema_demotico/src/crear_cartucho.py /sdcard/Download/mis_libros mi_cartucho</code></p><p><strong>2. Cambiar Skin y Marca:</strong><br>Edita <code>~/ecosistema_demotico/config_nodo.json</code> (título, subtítulo, colores <code>bg/fg/card</code>, fuente y <code>url_apoyo</code>).</p><p><strong>3. Exportar a E-book:</strong><br>Abre cualquier obra y pulsa <strong>EPUB</strong>, <strong>MD</strong> o <strong>PDF Completo</strong>.</p></div></div>
+<div id="t5" class="pnl"><div class="box"><h3>Gestión de Fuentes RSS</h3><p class="meta">Añade o elimina canales RSS/Atom individualmente o importa/exporta listas en formato XML / OPML:</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><input id="rss-nom" placeholder="Nombre del medio (opcional)" style="flex:1;min-width:140px"><input id="rss-url" placeholder="https://ejemplo.org" style="flex:2;min-width:190px"><button id="btn-add-rss" class="btn st-idle" onclick="addFeed()">Añadir fuente</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><label id="lbl-imp-xml" class="btno st-idle" style="display:inline-block;cursor:pointer">Importar XML / OPML<input type="file" accept=".xml,.opml,text/xml" style="display:none" onchange="impXml(this)"></label><a class="btno" href="/api/feeds/export_xml" style="text-decoration:none">Exportar XML / OPML</a><button class="btn" onclick="syncAllRss()">↻ Sincronizar todas</button><button class="btno" onclick="purgarRss()">Purgar morralla</button></div><div id="rss-msg" class="meta" style="margin:6px 0;color:#111"></div><div id="rss-out" class="meta" style="margin:6px 0;color:#111"></div><div id="lista-feeds" style="margin-top:12px"></div></div></div><div id="t6" class="pnl"><div class="box"><h3>Ajustes y Manual del Emulador</h3><p><strong>Cartucho activo:</strong><br><select id="sel-cart" style="width:100%;margin-top:6px" onchange="chgCart(this.value)"></select></p><p class="meta" style="border-left:3px solid #111;padding-left:8px;margin:10px 0"><strong>Aviso de descarga e importación:</strong> la Biblioteca Maestra es un fichero de gran tamaño (1,6 GB comprimido; 3,9 GB finales). Si la descargas desde la red, se recomienda usar <strong>conexión Wi-Fi</strong> (o continuar con datos móviles bajo tu tarifa).</p><div style="margin:10px 0"><label id="lbl-imp-cart" class="btno st-idle" style="display:inline-block;cursor:pointer">Importar cartucho (.sqlite / .sqlite.gz)<input type="file" style="display:none" onchange="impCart(this)"></label><div id="imp-out" class="meta" style="margin-top:6px;color:#111"></div></div><hr style="border:0;border-top:1px solid #CCC;margin:16px 0"><p><strong>1. Crear cartucho propio desde el móvil:</strong><br><code>python3 ~/ecosistema_demotico/src/crear_cartucho.py /sdcard/Download/mis_libros mi_cartucho</code></p><p><strong>2. Cambiar Skin y Marca:</strong><br>Edita <code>~/ecosistema_demotico/config_nodo.json</code> (título, subtítulo, colores <code>bg/fg/card</code>, fuente y <code>url_apoyo</code>).</p><p><strong>3. Exportar a E-book:</strong><br>Abre cualquier obra y pulsa <strong>EPUB</strong>, <strong>MD</strong> o <strong>PDF Completo</strong>.</p></div></div>
 </div><button id="ncap" class="fbtn" title="Siguiente" onclick="sigCap()">↓</button><button id="top" class="fbtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
 <script>
 let oidAct=0,fragAct=0,load=false,fin=false,volverA="t1",offRag=0,qRag="",numCita=0,loadRag=false,finRag=false,letraCat="A",ctrlLector=null;
@@ -84,4 +84,54 @@ async function sha(){const f=document.getElementById("fsha").files.item(0);if(!f
 async function crawlRss(){const u=document.getElementById("rss-url").value.trim();if(!u)return;document.getElementById("rss-out").textContent="Crawleando feed...";const r=await fetch("/api/crawlear_rss?url="+encodeURIComponent(u),{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=d.ok?`✓ ${d.nuevos} obras/artículos de "${d.canal}" añadidos a rss_feed.sqlite`:`Error: ${d.error}`;}
 async function purgarRss(){document.getElementById("rss-out").textContent="Purgando artículos vacíos y duplicados...";const r=await fetch("/api/purgar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Purga completada: ${d.borradas} entradas basura/duplicadas eliminadas.`;}async function syncAllRss(){document.getElementById("rss-out").textContent="Sincronizando en paralelo 27 colectivos y bibliotecas...";const r=await fetch("/api/sincronizar_rss",{method:"POST"}),d=await r.json();document.getElementById("rss-out").textContent=`✓ Sincronizado: ${d.nuevos} artículos nuevos desde ${d.activos}/${d.total} canales.`;}
 initCfg();const st=sessionStorage.getItem("tabAct");if(st&&st!=="t1")tab(st);
+
+function setEstado(id,est){const el=document.getElementById(id);if(!el)return;el.classList.remove("st-idle","st-wait","st-err","st-ok");el.classList.add(est);}
+async function cargarFeeds(){
+  const r=await fetch("/api/feeds");const d=await r.json();
+  const box=document.getElementById("lista-feeds");if(!box)return;
+  box.innerHTML="<p class='meta'><strong>"+d.feeds.length+" fuentes activas:</strong></p>"+d.feeds.map(f=>
+    "<div style='border:1px solid #111;padding:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px'>" +
+    "<div style='overflow:hidden'><strong style='display:block'>"+f.nombre.replace(/</g,"&lt;")+"</strong><span class='meta' style='word-break:break-all'>"+f.url.replace(/</g,"&lt;")+"</span></div>" +
+    "<button class='btno' onclick=\"delFeed('"+encodeURIComponent(f.url)+"')\">Eliminar</button></div>"
+  ).join("");
+}
+async function addFeed(){
+  const u=document.getElementById("rss-url").value.trim(),n=document.getElementById("rss-nom").value.trim();
+  if(!u){setEstado("btn-add-rss","st-err");document.getElementById("rss-msg").textContent="Introduce una URL RSS válida.";return;}
+  setEstado("btn-add-rss","st-wait");document.getElementById("rss-msg").textContent="Añadiendo fuente...";
+  try{
+    const r=await fetch("/api/feeds/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u,nombre:n})});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    document.getElementById("rss-url").value="";document.getElementById("rss-nom").value="";
+    setEstado("btn-add-rss","st-ok");document.getElementById("rss-msg").textContent="Fuente añadida.";cargarFeeds();
+  }catch(e){setEstado("btn-add-rss","st-err");document.getElementById("rss-msg").textContent="Error: "+e.message;}
+}
+async function delFeed(enc){
+  await fetch("/api/feeds/del",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:decodeURIComponent(enc)})});
+  document.getElementById("rss-msg").textContent="Fuente eliminada.";cargarFeeds();
+}
+async function impXml(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  setEstado("lbl-imp-xml","st-wait");document.getElementById("rss-msg").textContent="Importando XML/OPML...";
+  try{
+    const r=await fetch("/api/feeds/import_xml",{method:"POST",body:f});
+    if(!r.ok)throw new Error("XML inválido");
+    const d=await r.json();
+    setEstado("lbl-imp-xml","st-ok");document.getElementById("rss-msg").textContent="Importadas "+(d.added||0)+" fuentes nuevas.";cargarFeeds();
+  }catch(e){setEstado("lbl-imp-xml","st-err");document.getElementById("rss-msg").textContent="Error XML: "+e.message;}finally{inp.value="";}
+}
+async function impCart(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const out=document.getElementById("imp-out");
+  setEstado("lbl-imp-cart","st-wait");out.textContent="Procesando "+f.name+" ("+(f.size/1048576).toFixed(1)+" MB)...";
+  try{
+    const r=await fetch("/api/importar_cartucho?name="+encodeURIComponent(f.name),{method:"POST",body:f});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const d=await r.json();
+    setEstado("lbl-imp-cart","st-ok");out.textContent="Listo: "+(d.archivo||f.name)+" importado. Recargando...";
+    setTimeout(()=>location.reload(),1000);
+  }catch(e){setEstado("lbl-imp-cart","st-err");out.textContent="Error al importar: "+e.message;}finally{inp.value="";}
+}
+window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();});
+
 </script></body></html>

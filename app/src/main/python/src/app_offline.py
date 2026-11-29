@@ -172,6 +172,6 @@ def arrancar_android(fp):
     sdir = os.path.dirname(os.path.abspath(__file__))
     proot = os.path.dirname(sdir)
     for src_f, dst_f in [(sdir + "/interfaz.html", BASE + "/src/interfaz.html"), (proot + "/config_nodo.json", CFG_PATH), (proot + "/feeds_rss.json", FEEDS_PATH)]:
-        if os.path.exists(src_f) and not os.path.exists(dst_f):
+        if os.path.exists(src_f) and (dst_f.endswith("interfaz.html") or not os.path.exists(dst_f)):
             open(dst_f, "wb").write(open(src_f, "rb").read())
     arrancar()
