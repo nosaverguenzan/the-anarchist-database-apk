@@ -178,25 +178,35 @@ def arrancar_android(fp):
     DB_E = BASE + "/db/estado_lector.sqlite"
     HTML = BASE + "/src/interfaz.html"
     FEEDS_PATH = BASE + "/feeds_rss.json"
+
     sdir = os.path.dirname(os.path.abspath(__file__))
     proot = os.path.dirname(sdir)
     for src_f, dst_f in [(sdir + "/interfaz.html", HTML), (proot + "/config_nodo.json", CFG_PATH), (proot + "/feeds_rss.json", FEEDS_PATH)]:
         if os.path.exists(src_f) and (dst_f == HTML or not os.path.exists(dst_f)):
             open(dst_f, "wb").write(open(src_f, "rb").read())
-    # Colocar el catalogo exactamente como cerebro_demotico.cat.sqlite dentro de CART_DIR (lo que espera rutas())
+
+    # Sincronizar rutas reales del cartucho propio de RSS en ingestar_rss.py (DB_C, DB_CAT, BASE, FEEDS_PATH)
+    import ingestar_rss
+    ingestar_rss.BASE = BASE
+    ingestar_rss.DB_C = os.path.join(CART_DIR, "rss_feed.sqlite")
+    ingestar_rss.DB_CAT = os.path.join(CART_DIR, "rss_feed.cat.sqlite")
+    ingestar_rss.FEEDS_PATH = FEEDS_PATH
+    c_rss, cat_rss = ingestar_rss.init_rss()
+    c_rss.close(); cat_rss.close()
+
+    # Si el usuario importo catalogo_obras.sqlite, colocarlo como cerebro_demotico.cat.sqlite dentro de CART_DIR
     cat_dst = os.path.join(CART_DIR, "cerebro_demotico.cat.sqlite")
     for cand in (os.path.join(CART_DIR, "catalogo_obras.sqlite"), os.path.join(BASE, "db", "catalogo_obras.sqlite")):
-        if os.path.exists(cand) and not os.path.exists(cat_dst):
+        if os.path.exists(cand):
             os.replace(cand, cat_dst)
-    # Fijar cerebro_demotico.sqlite como cartucho_activo en config_nodo.json
+
+    # Seleccionar cerebro_demotico.sqlite si existe; si no, rss_feed.sqlite para que nunca arranque vacio
+    c_data = json.load(open(CFG_PATH, encoding="utf-8")) if os.path.exists(CFG_PATH) else {}
     if os.path.exists(os.path.join(CART_DIR, "cerebro_demotico.sqlite")):
-        c_data = json.load(open(CFG_PATH, encoding="utf-8")) if os.path.exists(CFG_PATH) else {}
         c_data["cartucho_activo"] = "cerebro_demotico.sqlite"
-        open(CFG_PATH, "w", encoding="utf-8").write(json.dumps(c_data, ensure_ascii=False, indent=2))
+    else:
+        c_data["cartucho_activo"] = "rss_feed.sqlite"
+    open(CFG_PATH, "w", encoding="utf-8").write(json.dumps(c_data, ensure_ascii=False, indent=2))
+
     init_db()
-    import sys
-    m_rss = sys.modules.get("ingestar_rss")
-    if m_rss:
-        if hasattr(m_rss, "FEEDS_PATH"): m_rss.FEEDS_PATH = FEEDS_PATH
-        if hasattr(m_rss, "DB_RSS"): m_rss.DB_RSS = BASE + "/db/rss_feed.sqlite"
     arrancar()
