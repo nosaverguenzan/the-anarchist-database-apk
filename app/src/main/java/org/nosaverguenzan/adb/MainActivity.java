@@ -33,11 +33,17 @@ public class MainActivity extends AppCompatActivity {
                 startActivityForResult(i, 1002);
             }
             @JavascriptInterface
-            public void imprimirPdf(String t) {
+            public void imprimirPdf(String t, String htmlDoc) {
                 runOnUiThread(() -> {
-                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                    String j = (t != null && !t.isEmpty()) ? t : "Obra_ADB";
-                    pm.print(j, w.createPrintDocumentAdapter(j), new PrintAttributes.Builder().build());
+                    WebView pw = new WebView(MainActivity.this);
+                    pw.setWebViewClient(new WebViewClient() {
+                        public void onPageFinished(WebView view, String url) {
+                            PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                            String j = (t != null && !t.isEmpty()) ? t : "Obra_ADB";
+                            pm.print(j, view.createPrintDocumentAdapter(j), new PrintAttributes.Builder().build());
+                        }
+                    });
+                    pw.loadDataWithBaseURL(null, htmlDoc, "text/html", "UTF-8", null);
                 });
             }
         }, "AndroidNativo");
