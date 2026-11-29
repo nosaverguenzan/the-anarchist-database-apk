@@ -136,7 +136,7 @@ class App(BaseHTTPRequestHandler):
         if u.path == "/api/purgar_rss":
             self.j({"ok": True, "borradas": purgar_morralla()})
         elif u.path == "/api/sincronizar_rss":
-            tot, ok_f, total_f = sincronizar_todos()
+            tot, ok_f, total_f = sincronizar_todos(); import datetime; open(BASE + "/last_sync.txt", "w", encoding="utf-8").write(datetime.datetime.now().strftime("%d/%m/%Y %H:%M"))
             self.j({"ok": True, "nuevos": tot, "activos": ok_f, "total": total_f})
         elif u.path == "/api/feeds":
             self.j(json.load(open(FEEDS_PATH)) if os.path.exists(FEEDS_PATH) else [])
@@ -163,37 +163,35 @@ def arrancar():
 
 
 def arrancar_android(fp):
-    global BASE, DB_MAIN, DB_CAT, DB_RSS, DIR_CART, CFG_PATH, FEEDS_PATH
+    global BASE, db_c, db_cat, DB_E, CART_DIR, HTML, FEEDS_PATH, cfg
     BASE = open(fp, encoding="utf-8").read().strip()
-    DB_MAIN = BASE + "/db/cerebro_demotico.sqlite"
-    DB_CAT = BASE + "/db/catalogo_obras.sqlite"
-    DB_RSS = BASE + "/db/rss_feed.sqlite"
-    DIR_CART = BASE + "/cartuchos"
-    CFG_PATH = BASE + "/config_nodo.json"
-    FEEDS_PATH = BASE + "/feeds_rss.json"
     os.makedirs(BASE + "/src", exist_ok=True)
     os.makedirs(BASE + "/db", exist_ok=True)
-    os.makedirs(DIR_CART, exist_ok=True)
+    CART_DIR = BASE + "/cartuchos"
+    os.makedirs(CART_DIR, exist_ok=True)
+    db_c = BASE + "/db/cerebro_demotico.sqlite"
+    db_cat = BASE + "/db/catalogo_obras.sqlite"
+    DB_E = BASE + "/db/estado_lectura.sqlite"
+    HTML = BASE + "/src/interfaz.html"
+    FEEDS_PATH = BASE + "/feeds_rss.json"
     sdir = os.path.dirname(os.path.abspath(__file__))
     proot = os.path.dirname(sdir)
-    for src_f, dst_f in [(sdir + "/interfaz.html", BASE + "/src/interfaz.html"), (proot + "/config_nodo.json", CFG_PATH), (proot + "/feeds_rss.json", FEEDS_PATH)]:
-        if os.path.exists(src_f) and (dst_f.endswith("interfaz.html") or not os.path.exists(dst_f)):
+    for src_f, dst_f in [(sdir + "/interfaz.html", HTML), (proot + "/config_nodo.json", BASE + "/config_nodo.json"), (proot + "/feeds_rss.json", FEEDS_PATH)]:
+        if os.path.exists(src_f) and (dst_f == HTML or not os.path.exists(dst_f)):
             open(dst_f, "wb").write(open(src_f, "rb").read())
-    cat_en_cart = os.path.join(DIR_CART, "catalogo_obras.sqlite")
+    cat_en_cart = os.path.join(CART_DIR, "catalogo_obras.sqlite")
     if os.path.exists(cat_en_cart):
-        os.replace(cat_en_cart, DB_CAT)
-    carts = sorted([f for f in os.listdir(DIR_CART) if f.endswith(".sqlite") and f != "catalogo_obras.sqlite"])
+        os.replace(cat_en_cart, db_cat)
+    carts = sorted([f for f in os.listdir(CART_DIR) if f.endswith(".sqlite") and f != "catalogo_obras.sqlite"])
     if "cerebro_demotico.sqlite" in carts:
-        DB_MAIN = os.path.join(DIR_CART, "cerebro_demotico.sqlite")
+        db_c = os.path.join(CART_DIR, "cerebro_demotico.sqlite")
+        if isinstance(cfg, dict): cfg["cartucho_activo"] = "cerebro_demotico.sqlite"
     elif carts:
-        DB_MAIN = os.path.join(DIR_CART, carts[0])
+        db_c = os.path.join(CART_DIR, carts)
+        if isinstance(cfg, dict): cfg["cartucho_activo"] = carts
     import sys
-    for m_name in ("nucleo_v73", "ingestar_rss", "exportar_obra"):
-        m = sys.modules.get(m_name)
-        if m:
-            for attr in ("DB_MAIN", "DB_PATH", "DB"):
-                if hasattr(m, attr): setattr(m, attr, DB_MAIN)
-            for attr in ("DB_RSS", "RSS_DB"):
-                if hasattr(m, attr): setattr(m, attr, DB_RSS)
-            if hasattr(m, "FEEDS_PATH"): setattr(m, "FEEDS_PATH", FEEDS_PATH)
+    m_rss = sys.modules.get("ingestar_rss")
+    if m_rss:
+        if hasattr(m_rss, "FEEDS_PATH"): m_rss.FEEDS_PATH = FEEDS_PATH
+        if hasattr(m_rss, "DB_RSS"): m_rss.DB_RSS = BASE + "/db/rss_feed.sqlite"
     arrancar()
