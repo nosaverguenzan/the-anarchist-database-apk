@@ -155,7 +155,12 @@ if __name__ == "__main__":
     init_db(); print("ACTIVO en http://127.0.0.1:8080"); ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()
 
 def arrancar():
-    ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()
+    ThreadingHTTPServer.allow_reuse_address = True
+    try:
+        ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
+    except OSError as e:
+        if getattr(e, "errno", 0) != 98: raise
+
 
 def arrancar_android(fp):
     global BASE, DB_MAIN, DB_CAT, DB_RSS, DIR_CART, CFG_PATH, FEEDS_PATH
