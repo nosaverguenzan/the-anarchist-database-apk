@@ -166,4 +166,12 @@ def arrancar_android(fp):
     DIR_CART = BASE + "/cartuchos"
     CFG_PATH = BASE + "/config_nodo.json"
     FEEDS_PATH = BASE + "/feeds_rss.json"
+    os.makedirs(BASE + "/src", exist_ok=True)
+    os.makedirs(BASE + "/db", exist_ok=True)
+    os.makedirs(DIR_CART, exist_ok=True)
+    sdir = os.path.dirname(os.path.abspath(__file__))
+    proot = os.path.dirname(sdir)
+    for src_f, dst_f in [(sdir + "/interfaz.html", BASE + "/src/interfaz.html"), (proot + "/config_nodo.json", CFG_PATH), (proot + "/feeds_rss.json", FEEDS_PATH)]:
+        if os.path.exists(src_f) and not os.path.exists(dst_f):
+            open(dst_f, "wb").write(open(src_f, "rb").read())
     arrancar()
