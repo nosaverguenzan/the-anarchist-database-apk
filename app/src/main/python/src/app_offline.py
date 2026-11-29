@@ -186,3 +186,24 @@ def arrancar():
 
 if __name__ == "__main__":
     init_db(); print("ACTIVO en http://127.0.0.1:8080"); ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()
+def arrancar_android(flag_path):
+    global BASE,DB_MAIN,DB_CAT,DB_RSS,DIR_CART,CFG_PATH,FEEDS_PATHˆTÑO[Ü[Š›Y×Ü][˜ÛÙ[™ÏH]‹NŠKœ™XY
+
+Kœİš\
+
+Bˆ—ÓPRS[ÜËœ]š›Ú[ŠTÑK™ˆ‹˜Ù\™Xœ›×Ù[[İXÛËœÜ[]HŠBˆ—ĞĞU[ÜËœ]š›Ú[ŠTÑK™ˆ‹˜Ø][ÙÛ×ÛØœ˜\ËœÜ[]HŠBˆ—Ô”ÔÏ[ÜËœ]š›Ú[ŠTÑK™ˆ‹œœÜ×Ù™YYœÜ[]HŠBˆT—ĞĞT•[ÜËœ]š›Ú[ŠTÑK˜Ø\XÚÜÈŠBˆÑ‘×ÔU[ÜËœ]š›Ú[ŠTÑK˜ÛÛ™šY×Û›ÙËšœÛÛˆŠBˆ‘QQ×ÔU[ÜËœ]š›Ú[ŠTÑK™™YY×ÜœÜËšœÛÛˆŠBˆÜ[XZÙY\œÊÜËœ]š›Ú[ŠTÑK™ˆŠK^\İÛÚÏUYJBˆÜË›XZÙY\œÊT—ĞĞT•^\İÛÚÏUYJBˆ›Ûİ[ÜËœ]™\›˜[YJÜËœ]™\›˜[YJÜËœ]˜XœÜ]
+×Ùš[W×ÊJJBˆ›Üˆ›ˆ[ˆ
+˜ÛÛ™šY×Û›ÙËšœÛÛˆ‹™™YY×ÜœÜËšœÛÛˆŠN‚ˆİ[ÜËœ]š›Ú[ŠTÑK›ŠNÜÜ˜Ï[ÜËœ]š›Ú[Š›Ûİ›ŠBˆYˆ›İÜËœ]™^\İÊİ
+H[™ÜËœ]™^\İÊÜ˜ÊNœÚ][˜ÛÜYš[JÜ˜Ëİ
+Bˆ\œ˜[˜Ø\Š
+B
+def arrancar_android(fp):
+    global BASE, DB_MAIN, DB_CAT, DB_RSS, DIR_CART, CFG_PATH, FEEDS_PATH
+    BASE = open(fp).read().strip()
+    DB_MAIN = BASE + "/db/cerebro_demotico.sqlite"
+    DB_CAT = BASE + "/db/catalogo_obras.sqlite"
+    DB_RSS = BASE + "/db/rss_feed.sqlite"
+    DIR_CART = BASE + "/cartuchos"
+    CFG_PATH = BASE + "/config_nodo.json"
+    FEEDS_PATH = BASE + "/feeds_rss.json"
+    arrancar()
