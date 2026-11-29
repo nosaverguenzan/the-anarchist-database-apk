@@ -1,3 +1,4 @@
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nucleo_v73 import ejecutar_auditoria_v73
 from ingestar_rss import crawlear, sincronizar_todos, purgar_morralla, FEEDS_PATH
 import re
