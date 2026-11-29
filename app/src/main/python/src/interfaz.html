@@ -39,10 +39,10 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
 <div class="wrap">
 <div class="tabs">
 <button class="tbtn on" onclick="tab('t1',this)">I. Consultor</button>
-<button class="tbtn" onclick="tab('t2',this)">II. Índice</button>
+<button class="tbtn" onclick="tab(\'t2\',this);if(typeof cat===\'function\')cat()">II. Índice</button>
 <button class="tbtn" onclick="tab('t3',this)">III. Tríada A/B/C</button>
 <button class="tbtn" onclick="tab('t4',this)">IV. SHA-256</button>
-<button class="tbtn" onclick="tab('t5',this)">V. Fuentes RSS</button><button class="tbtn" onclick="tab('t6',this)">VI. Ajustes</button>
+<button class="tbtn" onclick="tab(\'t5\',this);cargarFeeds()">V. Fuentes RSS</button><button class="tbtn" onclick="tab('t6',this)">VI. Ajustes</button>
 </div>
 <div id="vis" class="box" style="display:none">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;border-bottom:1px solid #111;padding-bottom:8px;margin-bottom:10px"><button class="btn" onclick="cerrarLector(true)">← Volver</button><div><button class="btno" onclick="expObra('epub')">EPUB</button><button class="btno" onclick="expObra('md')">MD</button><button class="btno" onclick="expObra('print')">PDF Completo</button></div></div>
@@ -52,11 +52,11 @@ code, pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-al
   <div id="busc-box" class="box">
     <div style="display:flex;gap:6px"><input id="q" style="flex:1" placeholder="Buscar concepto, autor o booleano..." onkeydown="if(event.key==='Enter')rag()"><button class="btno" onclick="toggle('ayuda-q')">?</button></div>
     <div id="ayuda-q" style="display:none;font-size:.82rem;background:#F3F3F3;padding:10px;margin:8px 0;border-left:2px solid #111"><strong>Operadores FTS5 (en MAYÚSCULAS):</strong><br>• <code>"apoyo mutuo"</code> · <code>federacion AND municipio</code> · <code>proudhon OR bakunin</code> · <code>asamblea NOT estado</code> · <code>autogest*</code> · <code>NEAR(propiedad robo, 10)</code></div>
-    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn" onclick="rag()">Consultar Cerebro Offline</button><select id="lang-q"><option value="">Idioma: Todos</option><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button id="btn-buscar-main" class="btn st-idle"  onclick="rag()">Consultar Cerebro Offline</button><select id="lang-q"><option value="">Idioma: Todos</option><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option><option value="de">Deutsch</option></select></div>
   </div>
   <div id="res"><div class="box" style="border-left:4px solid #111;background:#FFF"><div class="meta" style="color:#111;font-weight:bold">VERSIÓN BETA EN DESARROLLO · DOMINIO PÚBLICO CC0</div><h3 style="margin:6px 0">Bienvenido a The Anarchist Database</h3><p style="margin:6px 0">Una imprenta criptográfica de bolsillo y emulador de bibliotecas <strong>100 % offline</strong>. Consulta decenas de miles de obras filosóficas, históricas y libertarias verificadas mediante huella <strong>SHA-256</strong>, léelas en flujo continuo o expórtalas listas para tu e-book (EPUB, Markdown y PDF).</p><p class="meta" style="margin-bottom:0">Escribe un concepto arriba para comenzar o explora el catálogo alfabético en <strong>II. Índice</strong>.</p></div></div>
 </div>
-<div id="t2" class="pnl"><div id="cat-box" class="box"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center"><input id="qc" style="flex:1;min-width:160px" placeholder="Filtrar por autor o título..." oninput="letraCat='';cat()"><button class="btno" onclick="contMP()">Continuar</button><button class="btno" onclick="rstH()">Reset leídos</button><label style="font-size:.8rem"><input type="checkbox" id="hid-ok" onchange="cat()"> Ocultar leídos</label><span style="font-size:.8rem">Mín. págs: <input type="number" id="min-p" value="1" min="1" style="width:55px;padding:4px" onchange="cat()"></span></div><div id="abc" style="display:flex;flex-wrap:wrap;gap:3px;margin:8px 0"></div><div id="cat"></div></div></div>
+<div id="t2" class="pnl"><div id="cat-box" class="box"><div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center"><input id="qc" style="flex:1;min-width:160px" placeholder="Filtrar por autor o título..." oninput="letraCat='';cat()"><button id="btn-buscar-ind" class="btno st-idle"  onclick="contMP()">Buscar</button><button class="btno" onclick="rstH()">Reset leídos</button><label style="font-size:.8rem"><input type="checkbox" id="hid-ok" onchange="cat()"> Ocultar leídos</label><span style="font-size:.8rem">Mín. págs: <input type="number" id="min-p" value="1" min="1" style="width:55px;padding:4px" onchange="cat()"></span></div><div id="abc" style="display:flex;flex-wrap:wrap;gap:3px;margin:8px 0"></div><div id="cat"></div></div></div>
 <div id="t3" class="pnl"><div class="box"><div style="border:2px solid #111;padding:10px;margin-bottom:14px;background:#f4f4f4"><strong>PRÓXIMAMENTE · En fase de auditoría integral (V8)</strong><br><span class="meta">El núcleo aritmético entero sin tokens ya es ejecutable en modo demostración; su despliegue federado completo se activará en la versión estable.</span></div><h3>La Tríada Institucional (Sin Tokens · Enteros INT_ONLY)</h3><p style="font-size:.9rem">• <strong>A. Coop-ERP:</strong> Reparto de plusvalía (<code>100% - tau</code>) y crédito mutuo.<br>• <strong>B. Demos-Gov:</strong> Votación Schulze y revocación.<br>• <strong>C. Fiscal-Commons:</strong> Presupuesto común con techo administrativo.</p><hr style="border:0;border-top:1px solid #CCC;margin:12px 0"><label>Excedente (céntimos):</label><input type="number" id="exc" value="100000" style="width:100%;margin:4px 0 10px"><label>Tau (1000 = 10%):</label><input type="number" id="tau" value="1000" style="width:100%;margin:4px 0 10px"><button class="btn" onclick="sim()">Simular Reparto Coop-ERP</button> <button class="btno" onclick="audV63()">Auditar Invariantes V7.3 (Mochila + Poda O(1) + RLVR)</button><pre id="out3" style="background:#F0F0F0;padding:10px;overflow-x:auto;font-size:.82rem"></pre></div></div>
 <div id="t4" class="pnl"><div class="box"><h3>Verificación SHA-256 Local</h3><input type="file" id="fsha" onchange="sha()"><div id="out4" class="meta" style="margin-top:10px;color:#111"></div></div></div>
 <div id="t5" class="pnl"><div class="box"><h3>Gestión de Fuentes RSS</h3><p class="meta">Añade o elimina canales RSS/Atom individualmente o importa/exporta listas en formato XML / OPML:</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0"><input id="rss-nom" placeholder="Nombre del medio (opcional)" style="flex:1;min-width:140px"><input id="rss-url" placeholder="https://ejemplo.org" style="flex:2;min-width:190px"><button id="btn-add-rss" class="btn st-idle" onclick="addFeed()">Añadir fuente</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><label id="lbl-imp-xml" class="btno st-idle" style="display:inline-block;cursor:pointer">Importar XML / OPML<input type="file" accept=".xml,.opml,text/xml" style="display:none" onchange="impXml(this)"></label><a class="btno" href="/api/feeds/export_xml" style="text-decoration:none">Exportar XML / OPML</a><button class="btn" onclick="syncAllRss()">↻ Sincronizar todas</button><button class="btno" onclick="purgarRss()">Purgar morralla</button></div><div id="rss-msg" class="meta" style="margin:6px 0;color:#111"></div><div id="rss-out" class="meta" style="margin:6px 0;color:#111"></div><div id="lista-feeds" style="margin-top:12px"></div></div></div><div id="t6" class="pnl"><div class="box"><h3>Ajustes y Manual del Emulador</h3><p><strong>Cartucho activo:</strong><br><select id="sel-cart" style="width:100%;margin-top:6px" onchange="chgCart(this.value)"></select></p><p class="meta" style="border-left:3px solid #111;padding-left:8px;margin:10px 0"><strong>Aviso de descarga e importación:</strong> la Biblioteca Maestra es un fichero de gran tamaño (1,6 GB comprimido; 3,9 GB finales). Si la descargas desde la red, se recomienda usar <strong>conexión Wi-Fi</strong> (o continuar con datos móviles bajo tu tarifa).</p><div style="margin:10px 0"><button id="lbl-imp-cart" class="btno st-idle" onclick="if(window.AndroidNativo){AndroidNativo.abrirSelectorCartucho();}else{document.getElementById('inp-cart-web').click();}">Importar cartucho (.sqlite / .sqlite.gz)</button><input id="inp-cart-web" type="file" style="display:none" onchange="impCart(this)"><div id="imp-out" class="meta" style="margin-top:6px;color:#111"></div></div><hr style="border:0;border-top:1px solid #CCC;margin:16px 0"><p><strong>1. Crear cartucho propio desde el móvil:</strong><br><code>python3 ~/ecosistema_demotico/src/crear_cartucho.py /sdcard/Download/mis_libros mi_cartucho</code></p><p><strong>2. Cambiar Skin y Marca:</strong><br>Edita <code>~/ecosistema_demotico/config_nodo.json</code> (título, subtítulo, colores <code>bg/fg/card</code>, fuente y <code>url_apoyo</code>).</p><p><strong>3. Exportar a E-book:</strong><br>Abre cualquier obra y pulsa <strong>EPUB</strong>, <strong>MD</strong> o <strong>PDF Completo</strong>.</p></div></div>
@@ -133,5 +133,37 @@ async function impCart(inp){
   }catch(e){setEstado("lbl-imp-cart","st-err");out.textContent="Error al importar: "+e.message;}finally{inp.value="";}
 }
 window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();if(typeof cat==="function")cat();});
+
+
+(function(){
+  const _origFetch = window.fetch;
+  window.fetch = async function(url, opts){
+    const u = String(url);
+    const esMain = u.includes("/api/buscar");
+    const esInd  = u.includes("/api/catalogo") || u.includes("/api/indice");
+    if(esMain) setEstado("btn-buscar-main", "st-wait");
+    if(esInd)  setEstado("btn-buscar-ind", "st-wait");
+    try {
+      const res = await _origFetch.apply(this, arguments);
+      if(esMain || esInd){
+        const clone = res.clone();
+        clone.json().then(d => {
+          const arr = d.resultados || d.obras || d.items || (Array.isArray(d) ? d : null);
+          const ok = res.ok && (!arr || arr.length > 0);
+          if(esMain) setEstado("btn-buscar-main", ok ? "st-ok" : "st-err");
+          if(esInd)  setEstado("btn-buscar-ind", ok ? "st-ok" : "st-err");
+        }).catch(() => {
+          if(esMain) setEstado("btn-buscar-main", res.ok ? "st-ok" : "st-err");
+          if(esInd)  setEstado("btn-buscar-ind", res.ok ? "st-ok" : "st-err");
+        });
+      }
+      return res;
+    } catch(e) {
+      if(esMain) setEstado("btn-buscar-main", "st-err");
+      if(esInd)  setEstado("btn-buscar-ind", "st-err");
+      throw e;
+    }
+  };
+})();
 
 </script></body></html>
