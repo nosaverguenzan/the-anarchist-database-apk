@@ -9,17 +9,6 @@ from exportar_obra import generar_epub, generar_md
 from limpiador_texto import unir_sin_solape, limpiar_fragmento_visual
 
 BASE = os.path.expanduser("~/ecosistema_demotico")
-import glob, gzip, shutil
-for carpeta in ("db", "cartuchos"):
-    d_abs = os.path.join(BASE, carpeta)
-    os.makedirs(d_abs, exist_ok=True)
-    for gz in glob.glob(os.path.join(d_abs, "*.sqlite.gz")):
-        dest = gz[:-3]
-        if not os.path.exists(dest):
-            print(f"[AUTOEXEC] Descomprimiendo {os.path.basename(gz)}...")
-            with gzip.open(gz, "rb") as f_in, open(dest, "wb") as f_out:
-                shutil.copyfileobj(f_in, f_out)
-
 CART_DIR = os.path.join(BASE, "cartuchos")
 CFG_PATH = os.path.join(BASE, "config_nodo.json")
 DB_E = os.path.join(BASE, "db", "estado_lector.sqlite")
