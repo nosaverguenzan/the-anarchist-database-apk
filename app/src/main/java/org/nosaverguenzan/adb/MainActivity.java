@@ -52,7 +52,7 @@ public class MainActivity extends AppCompatActivity {
                 dl.mkdirs();
                 File out = new File(dl, fn);
                 try (InputStream in = new URL(url).openStream(); FileOutputStream fo = new FileOutputStream(out)) {
-                    byte[] buf = new byte; int r;
+                    byte[] buf = new byte[65536]; int r;
                     while ((r = in.read(buf)) != -1) fo.write(buf, 0, r);
                 }
                 final String ok = fn;
@@ -109,7 +109,7 @@ public class MainActivity extends AppCompatActivity {
                     try (InputStream rIn = getContentResolver().openInputStream(uri);
                          InputStream in = gz ? new GZIPInputStream(rIn, 65536) : rIn;
                          OutputStream out = new BufferedOutputStream(new FileOutputStream(new File(dir, fn)), 65536)) {
-                        byte[] buf = new byte; int r;
+                        byte[] buf = new byte[65536]; int r;
                         while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
                     }
                     final String ok = fn;
