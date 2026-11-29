@@ -157,7 +157,7 @@ if __name__ == "__main__":
 def arrancar():
     ThreadingHTTPServer.allow_reuse_address = True
     try:
-        ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
+        ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()
     except OSError as e:
         if getattr(e, "errno", 0) != 98: raise
 
