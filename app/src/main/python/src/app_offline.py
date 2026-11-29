@@ -187,4 +187,13 @@ def arrancar_android(fp):
         DB_MAIN = os.path.join(DIR_CART, "cerebro_demotico.sqlite")
     elif carts:
         DB_MAIN = os.path.join(DIR_CART, carts[0])
+    import sys
+    for m_name in ("nucleo_v73", "ingestar_rss", "exportar_obra"):
+        m = sys.modules.get(m_name)
+        if m:
+            for attr in ("DB_MAIN", "DB_PATH", "DB"):
+                if hasattr(m, attr): setattr(m, attr, DB_MAIN)
+            for attr in ("DB_RSS", "RSS_DB"):
+                if hasattr(m, attr): setattr(m, attr, DB_RSS)
+            if hasattr(m, "FEEDS_PATH"): setattr(m, "FEEDS_PATH", FEEDS_PATH)
     arrancar()
