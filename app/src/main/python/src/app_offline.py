@@ -161,5 +161,8 @@ class App(BaseHTTPRequestHandler):
         elif u.path == "/api/reset_historial":
             e = sqlite3.connect(DB_E); e.executescript("DELETE FROM mp; DELETE FROM hist;"); e.commit(); e.close(); self.j({"ok": True})
 
+def arrancar():
+    ThreadingHTTPServer(("127.0.0.1", 8080), H).serve_forever()
+
 if __name__ == "__main__":
     init_db(); print("ACTIVO en http://127.0.0.1:8080"); ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()
