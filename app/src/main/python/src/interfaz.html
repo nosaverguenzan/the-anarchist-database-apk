@@ -167,8 +167,34 @@ window.addEventListener("DOMContentLoaded",()=>{cargarFeeds();if(typeof cat==="f
 })();
 
 
-(function(){
-  const _f = window.fetch;
-  window.fetch = async function(u, o){
-    })();
+
+async function syncAllRss(){
+  const b = document.getElementById("btn-sync-rss");
+  const msg = document.getElementById("rss-msg");
+  if(b){ setEstado("btn-sync-rss","st-wait"); b.disabled=true; b.textContent="↻ Sincronizando red (máx. 30s)..."; }
+  if(msg) msg.textContent="Consultando fuentes RSS...";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30000);
+  try {
+    const r = await fetch("/api/rss/sync", {signal: ctrl.signal});
+    clearTimeout(timer);
+    const d = await r.json();
+    const n = Number(d.nuevos ?? d.added ?? d.insertados ?? 0);
+    if(r.ok && n > 0){
+      setEstado("btn-sync-rss","st-ok");
+      if(msg) msg.textContent="Éxito: +" + n + " artículos nuevos añadidos.";
+    } else {
+      setEstado("btn-sync-rss","st-err");
+      if(msg) msg.textContent= r.ok ? "Completado sin artículos nuevos (0 añadidos)." : "Error al sincronizar.";
+    }
+    cargarFeeds();
+  } catch(e) {
+    clearTimeout(timer);
+    setEstado("btn-sync-rss","st-err");
+    if(msg) msg.textContent = (e.name === "AbortError") ? "Tiempo agotado (30s) sin nuevas entradas." : ("Error de red: " + e.message);
+  } finally {
+    if(b){ b.disabled=false; b.textContent="↻ Sincronizar todas"; }
+  }
+}
+
 </script></body></html>
