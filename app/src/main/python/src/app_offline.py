@@ -161,6 +161,26 @@ class App(BaseHTTPRequestHandler):
         elif u.path == "/api/reset_historial":
             e = sqlite3.connect(DB_E); e.executescript("DELETE FROM mp; DELETE FROM hist;"); e.commit(); e.close(); self.j({"ok": True})
 
+def arrancar_android(flag_path):
+    global BASE, DB_MAIN, DB_CAT, DB_RSS, DIR_CART, CFG_PATH, FEEDS_PATH
+    base_real = open(flag_path, encoding="utf-8").read().strip()
+    BASE = base_real
+    DB_MAIN = os.path.join(BASE, "db", "cerebro_demotico.sqlite")
+    DB_CAT = os.path.join(BASE, "db", "catalogo_obras.sqlite")
+    DB_RSS = os.path.join(BASE, "db", "rss_feed.sqlite")
+    DIR_CART = os.path.join(BASE, "cartuchos")
+    CFG_PATH = os.path.join(BASE, "config_nodo.json")
+    FEEDS_PATH = os.path.join(BASE, "feeds_rss.json")
+    os.makedirs(os.path.join(BASE, "db"), exist_ok=True)
+    os.makedirs(DIR_CART, exist_ok=True)
+    pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for fn in ("config_nodo.json", "feeds_rss.json"):
+        dst = os.path.join(BASE, fn)
+        src_f = os.path.join(pkg_root, fn)
+        if not os.path.exists(dst) and os.path.exists(src_f):
+            shutil.copyfile(src_f, dst)
+    arrancar()
+
 def arrancar():
     ThreadingHTTPServer(("127.0.0.1", 8080), H).serve_forever()
 
