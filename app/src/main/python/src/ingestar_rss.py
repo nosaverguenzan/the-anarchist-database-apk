@@ -25,7 +25,7 @@ def limpiar_html(raw):
     return re.sub(r"\n\s*\n+", "\n\n", s).strip()
 
 def descargar_articulo(link):
-    raw = urllib.request.urlopen(urllib.request.Request(link, headers=UA), timeout=15).read().decode("utf-8", errors="ignore")
+    raw = urllib.request.urlopen(urllib.request.Request(link, headers=UA), timeout=5).read().decode("utf-8", errors="ignore")
     m = re.search(r"<article[^>]*>([\s\S]*?)</article>", raw, re.I) or re.search(r"<main[^>]*>([\s\S]*?)</main>", raw, re.I)
     bloque = m.group(1) if m else raw
     ps = [limpiar_html(p) for p in re.findall(r"<p[^>]*>([\s\S]*?)</p>", bloque, re.I)]
@@ -41,14 +41,14 @@ def texto_epub(url):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(partes)).strip()
 
 def resolver_xml(url):
-    raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15).read()
+    raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=5).read()
     txt = raw.decode("utf-8", errors="ignore").lstrip()
     if txt.startswith(("<?xml", "<rss", "<feed")): return raw
     m = re.search(r'<link[^>]+type=["\']application/(?:rss|atom)\+xml["\'][^>]+href=["\']([^"\']+)["\']', txt, re.I)
-    if m: return urllib.request.urlopen(urllib.request.Request(urllib.parse.urljoin(url, m.group(1)), headers=UA), timeout=15).read()
+    if m: return urllib.request.urlopen(urllib.request.Request(urllib.parse.urljoin(url, m.group(1)), headers=UA), timeout=5).read()
     for suf in ("/feed", "/rss.xml", "/feed.xml"):
         try:
-            r2 = urllib.request.urlopen(urllib.request.Request(url.rstrip("/") + suf, headers=UA), timeout=10).read()
+            r2 = urllib.request.urlopen(urllib.request.Request(url.rstrip("/") + suf, headers=UA), timeout=5).read()
             if b"<rss" in r2[:400] or b"<feed" in r2[:400]: return r2
         except Exception: pass
     raise ValueError("Feed RSS/Atom no encontrado.")
@@ -106,7 +106,7 @@ def sincronizar_todos():
     def job(u):
         try: return crawlear(u)
         except Exception: return 0
-    with ThreadPoolExecutor(max_workers=8) as ex:
+    with ThreadPoolExecutor(max_workers=12) as ex:
         for n in ex.map(job, feeds):
             if n > 0: tot += n; ok_f += 1
     return tot, ok_f, len(feeds)
