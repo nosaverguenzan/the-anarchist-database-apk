@@ -86,6 +86,7 @@ public class MainActivity extends AppCompatActivity {
                     destDir.mkdirs();
                     boolean esGz = name.endsWith(".gz");
                     String finalName = esGz ? name.substring(0, name.length() - 3) : name;
+                    if (finalName.equals("catalogo_obras.sqlite")) finalName = "cerebro_demotico.cat.sqlite";
                     File outFile = new File(destDir, finalName);
                     try (InputStream rawIn = getContentResolver().openInputStream(uri);
                          InputStream in = esGz ? new GZIPInputStream(rawIn, 65536) : rawIn;
