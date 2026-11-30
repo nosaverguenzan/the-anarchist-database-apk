@@ -92,7 +92,7 @@ async function cargarFeeds(){
   const ls=document.getElementById("rss-last-sync");if(ls)ls.textContent="Última sincronización: "+(d.last_sync||"Nunca");box.innerHTML="<p class='meta'><strong>"+d.feeds.length+" fuentes activas:</strong></p>"+d.feeds.map(f=>
     "<div style='border:1px solid #111;padding:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px'>" +
     "<div style='overflow:hidden'><strong style='display:block'>"+f.nombre.replace(/</g,"&lt;")+"</strong><span class='meta' style='word-break:break-all'>"+f.url.replace(/</g,"&lt;")+"</span></div>" +
-    "<button class='btno' onclick=\"delFeed('"+encodeURIComponent(f.url)+"')\">Eliminar</button></div>"
+    "<button class='btno' style='white-space:nowrap;flex-shrink:0' onclick=\"delFeed('"+encodeURIComponent(f.url)+"')\">Eliminar</button></div>"
   ).join("");
 }
 async function addFeed(){
@@ -103,7 +103,7 @@ async function addFeed(){
     const r=await fetch("/api/feeds/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:u,nombre:n})});
     if(!r.ok)throw new Error("HTTP "+r.status);
     document.getElementById("rss-url").value="";document.getElementById("rss-nom").value="";
-    setEstado("btn-add-rss","st-ok");document.getElementById("rss-msg").textContent="Fuente añadida.";cargarFeeds();
+    const dAdd=await r.json();if(dAdd.added===false){setEstado("btn-add-rss","st-err");document.getElementById("rss-msg").textContent="Esa fuente ya existe en la lista.";}else{setEstado("btn-add-rss","st-ok");document.getElementById("rss-msg").textContent="Fuente añadida.";cargarFeeds();}
   }catch(e){setEstado("btn-add-rss","st-err");document.getElementById("rss-msg").textContent="Error: "+e.message;}
 }
 async function delFeed(enc){

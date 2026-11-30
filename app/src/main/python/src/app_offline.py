@@ -138,10 +138,28 @@ class App(BaseHTTPRequestHandler):
         elif u.path == "/api/feeds":
             raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
             items = raw["feeds"] if isinstance(raw, dict) and "feeds" in raw else raw
-            norm = [{"nombre": (x.get("nombre") or x.get("title") or x.get("url")) if isinstance(x, dict) else str(x),
-                     "url": x.get("url") if isinstance(x, dict) else str(x)} for x in items]
+            vistos = set(); norm = []
+            for x in items:
+                fu = (x.get("url") if isinstance(x, dict) else str(x)).strip()
+                k = fu.rstrip("/").lower()
+                if not fu or k in vistos: continue
+                vistos.add(k)
+                fn = (x.get("nombre") or x.get("fuente") or x.get("title") or fu) if isinstance(x, dict) else fu
+                norm.append({"nombre": fn, "url": fu})
             sync_ts = open(BASE + "/last_sync.txt", encoding="utf-8").read().strip() if os.path.exists(BASE + "/last_sync.txt") else "Nunca"
             self.j({"feeds": norm, "last_sync": sync_ts}); return
+        elif u.path == "/api/feeds/export_xml":
+            raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
+            items = raw["feeds"] if isinstance(raw, dict) and "feeds" in raw else raw
+            opml = ET.Element("opml", version="2.0"); body = ET.SubElement(opml, "body")
+            for x in items:
+                fu = (x.get("url") if isinstance(x, dict) else str(x)).strip()
+                fn = (x.get("nombre") or x.get("fuente") or fu) if isinstance(x, dict) else fu
+                ET.SubElement(body, "outline", type="rss", text=fn, title=fn, xmlUrl=fu)
+            blob = b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(opml, encoding="utf-8")
+            self.send_response(200); self.send_header("Content-Type", "text/x-opml; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="fuentes_anarchist_db.opml"')
+            self.send_header("Content-Length", str(len(blob))); self.end_headers(); self.wfile.write(blob); return
         elif u.path == "/api/exportar":
             oid, fmt = int(p1(q,"oid","1")), p1(q,"fmt","epub")
             cat = ro(db_cat); ob = cat.execute("SELECT * FROM obras WHERE id=?", (oid,)).fetchone(); cat.close()
@@ -164,7 +182,52 @@ class App(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path); q = parse_qs(u.query)
-        if u.path == "/api/purgar_rss":
+        if u.path == "/api/feeds/add":
+            d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+            url_n = (d.get("url") or "").strip()
+            nom_n = (d.get("nombre") or url_n).strip()
+            added = False
+            if url_n:
+                raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
+                es_dict = isinstance(raw, dict) and "feeds" in raw
+                items = raw["feeds"] if es_dict else raw
+                vistos = {(x.get("url") if isinstance(x, dict) else str(x)).strip().rstrip("/").lower() for x in items}
+                if url_n.rstrip("/").lower() not in vistos:
+                    items.append({"nombre": nom_n, "url": url_n})
+                    added = True
+                    open(FEEDS_PATH, "w", encoding="utf-8").write(json.dumps({"feeds": items} if es_dict else items, ensure_ascii=False, indent=2))
+                    import ingestar_rss; ingestar_rss.FEEDS_PATH = FEEDS_PATH
+            self.j({"ok": True, "added": added}); return
+        elif u.path == "/api/feeds/del":
+            d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8"))
+            url_b = (d.get("url") or "").strip().rstrip("/").lower()
+            raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
+            es_dict = isinstance(raw, dict) and "feeds" in raw
+            items = raw["feeds"] if es_dict else raw
+            items = [x for x in items if (x.get("url") if isinstance(x, dict) else str(x)).strip().rstrip("/").lower() != url_b]
+            open(FEEDS_PATH, "w", encoding="utf-8").write(json.dumps({"feeds": items} if es_dict else items, ensure_ascii=False, indent=2))
+            import ingestar_rss; ingestar_rss.FEEDS_PATH = FEEDS_PATH
+            self.j({"ok": True}); return
+        elif u.path == "/api/feeds/import_xml":
+            ln = int(self.headers.get("Content-Length", 0))
+            root = ET.fromstring(self.rfile.read(ln))
+            raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
+            es_dict = isinstance(raw, dict) and "feeds" in raw
+            items = raw["feeds"] if es_dict else raw
+            vistos = {(x.get("url") if isinstance(x, dict) else str(x)).strip().rstrip("/").lower() for x in items}
+            added = 0
+            for el in root.iter():
+                if el.tag.endswith("outline"):
+                    xu = (el.attrib.get("xmlUrl") or el.attrib.get("xmlurl") or el.attrib.get("url") or "").strip()
+                    xn = (el.attrib.get("title") or el.attrib.get("text") or xu).strip()
+                    if xu and xu.rstrip("/").lower() not in vistos:
+                        vistos.add(xu.rstrip("/").lower())
+                        items.append({"nombre": xn, "url": xu})
+                        added += 1
+            open(FEEDS_PATH, "w", encoding="utf-8").write(json.dumps({"feeds": items} if es_dict else items, ensure_ascii=False, indent=2))
+            import ingestar_rss; ingestar_rss.FEEDS_PATH = FEEDS_PATH
+            self.j({"ok": True, "added": added}); return
+        elif u.path == "/api/purgar_rss":
             self.j({"ok": True, "borradas": purgar_morralla()})
         elif u.path == "/api/sincronizar_rss":
             tot, ok_f, total_f = sincronizar_todos(); import datetime; open(BASE + "/last_sync.txt", "w", encoding="utf-8").write(datetime.datetime.now().strftime("%d/%m/%Y %H:%M"))
