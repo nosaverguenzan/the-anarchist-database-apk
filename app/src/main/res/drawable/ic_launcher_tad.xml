@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://android.com"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Circulo negro central con margen limpio -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,8A46,46 0 1,1 54,100A46,46 0 1,1 54,8Z"/>
+    <!-- Anillo fino blanco interior estilo sello tipografico -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M54,12.5A41.5,41.5 0 1,1 54,95.5A41.5,41.5 0 1,1 54,12.5Z"/>
+    <!-- Letra T -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,42H39V46.5H32.5V66H27.5V46.5H21Z"/>
+    <!-- Letra A -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.5,42H56.5L64.5,66H59.2L57.5,60.5H50.5L48.8,66H43.5L51.5,42ZM51.8,56.2H56.2L54,48.5L51.8,56.2Z"/>
+    <!-- Letra D -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69,42H77.5C83.5,42 87,45.8 87,54C87,62.2 83.5,66 77.5,66H69V42ZM74,46.5V61.5H77.2C80.5,61.5 82,59.2 82,54C82,48.8 80.5,46.5 77.2,46.5H74Z"/>
+</vector>
