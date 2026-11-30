@@ -135,6 +135,13 @@ class App(BaseHTTPRequestHandler):
             tit = f"{ob['autor']} — {ob['titulo']}" if ob["autor"] not in ("Autoría Histórica","Archivo","") else ob["titulo"]
             stit = (f"{sig['autor']} — {sig['titulo']}" if sig['autor'] not in ("Autoría Histórica","Archivo","") else sig['titulo']) if sig else ""
             self.j({"oid": oid, "siguiente_oid": sig["id"] if sig else None, "siguiente_titulo": stit, "titulo": tit, "fragmentos": fs})
+        elif u.path == "/api/feeds":
+            raw = json.loads(open(FEEDS_PATH, encoding="utf-8").read()) if os.path.exists(FEEDS_PATH) else []
+            items = raw["feeds"] if isinstance(raw, dict) and "feeds" in raw else raw
+            norm = [{"nombre": (x.get("nombre") or x.get("title") or x.get("url")) if isinstance(x, dict) else str(x),
+                     "url": x.get("url") if isinstance(x, dict) else str(x)} for x in items]
+            sync_ts = open(BASE + "/last_sync.txt", encoding="utf-8").read().strip() if os.path.exists(BASE + "/last_sync.txt") else "Nunca"
+            self.j({"feeds": norm, "last_sync": sync_ts}); return
         elif u.path == "/api/exportar":
             oid, fmt = int(p1(q,"oid","1")), p1(q,"fmt","epub")
             cat = ro(db_cat); ob = cat.execute("SELECT * FROM obras WHERE id=?", (oid,)).fetchone(); cat.close()
