@@ -57,3 +57,9 @@ Gracias a este estándar único, un mismo cerebro (`cerebro_filosofico_limpio.sq
 
 ## Licencia
 Código fuente, manifiestos (`llms.txt`) y lanzadores entregados al **Dominio Público (CC0 1.0)** sin reserva de derechos.
+
+## Organización del repositorio
+
+- `app/`: aplicación Android (Java) con el motor Python embebido en `app/src/main/python/` (`src/app_offline.py` y módulos, `feeds_rss.json`, `config_nodo.json`, `llms.txt`).
+- `escritorio/`: lanzadores para Windows, macOS, Linux y Termux, y su README. El flujo `build_apk.yml` empaqueta el motor y los lanzadores en `the-anarchist-database-escritorio.zip` y lo publica en Releases junto a la APK y `SHA256SUMS.txt`.
+- La lista de fuentes RSS es la misma que usa la web (`nosaverguenzan.github.io/assets/rss/fuentes.json`).

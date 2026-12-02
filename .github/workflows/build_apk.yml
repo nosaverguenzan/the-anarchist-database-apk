@@ -19,9 +19,20 @@ jobs:
           gradle-version: '8.7'
       - name: Compilar APK Debug/Release Firmada
         run: gradle assembleDebug
+      - name: Empaquetar versión de escritorio (Windows, macOS, Linux y Termux)
+        run: |
+          mkdir -p dist/the-anarchist-database
+          cp -r app/src/main/python/. dist/the-anarchist-database/
+          cp -r escritorio/. dist/the-anarchist-database/
+          find dist -name '__pycache__' -prune -exec rm -rf {} +
+          (cd dist && zip -r -q ../the-anarchist-database-escritorio.zip the-anarchist-database)
+          sha256sum app/build/outputs/apk/debug/app-debug.apk the-anarchist-database-escritorio.zip > SHA256SUMS.txt
       - name: Subir APK a Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-v1.0-beta
           name: "The Anarchist Database APK v1.0-beta (Android)"
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            app/build/outputs/apk/debug/app-debug.apk
+            the-anarchist-database-escritorio.zip
+            SHA256SUMS.txt

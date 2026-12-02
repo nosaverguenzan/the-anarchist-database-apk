@@ -53,6 +53,22 @@ def p1(q, k, d=""):
 def get_cfg():
     return json.load(open(CFG_PATH, encoding="utf-8"))
 
+
+def descomprimir_cartuchos_gz():
+    import gzip, shutil, glob
+    os.makedirs(CART_DIR, exist_ok=True)
+    for gz in glob.glob(os.path.join(CART_DIR, "*.sqlite.gz")):
+        dst = gz[:-3]
+        if not os.path.exists(dst):
+            with gzip.open(gz, "rb") as fi, open(dst, "wb") as fo:
+                shutil.copyfileobj(fi, fo)
+    c_act = get_cfg().get("cartucho_activo", "")
+    if not c_act or not os.path.exists(os.path.join(CART_DIR, c_act)):
+        sq = sorted([f for f in os.listdir(CART_DIR) if f.endswith(".sqlite") and not f.endswith(".cat.sqlite")])
+        if sq:
+            cfg = get_cfg(); cfg["cartucho_activo"] = sq[0]
+            with open(CFG, "w", encoding="utf-8") as f: json.dump(cfg, f, indent=2, ensure_ascii=False)
+
 def rutas():
     c = get_cfg().get("cartucho_activo")
     p_c = os.path.join(CART_DIR, c)
@@ -249,6 +265,7 @@ class App(BaseHTTPRequestHandler):
             e = sqlite3.connect(DB_E); e.executescript("DELETE FROM mp; DELETE FROM hist;"); e.commit(); e.close(); self.j({"ok": True})
 
 if __name__ == "__main__":
+    descomprimir_cartuchos_gz()
     init_db(); print("ACTIVO en http://127.0.0.1:8080"); ThreadingHTTPServer(("127.0.0.1", 8080), App).serve_forever()
 
 def arrancar():
