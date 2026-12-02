@@ -43,5 +43,17 @@ Disponible tanto como **aplicación nativa para Android (`.apk`)** como en **paq
 * **Contenido verificado:** 740 obras auditadas en Dominio Público o licencias Creative Commons, organizadas en **5.022 capítulos reales** y **54.112 párrafos íntegros** con metadatos completos (`autor`, `titulo`, `capitulo`, `idioma`, `anno`, `licencia`, `uso_permitido`, `cita` y `sha256_fragmento`).
 * **Integridad:** Comprueba las huellas criptográficas antes de importar mediante **`SHA256SUMS.txt`** en [Releases `v1.0`](https://github.com).
 
+## 5. Arquitectura de Cerebros Compartidos (Capa de Datos Transversal)
+
+Los **cerebros** (cartuchos `.sqlite` / `.sqlite.gz` y sus particiones) no pertenecen a una única aplicación ni a una sola vista de la web: constituyen la **capa de datos común y desacoplada** de todo el ecosistema. Cualquier herramienta presente o futura —la app nativa Android (`.apk`), el cliente de escritorio, los módulos web en navegador (`sql.js` en `nosaverguenzan.org`), verificadores criptográficos o agentes autónomos— consume los mismos cerebros bajo un **contrato de esquema único**:
+
+* **`tomos_maestros`:** registro de particiones (`archivo`, `caracteres`, `sha256_tomo`, `estado`).
+* **`obras` (27 columnas de metadatos enriquecidos):** `id`, `archivo`, `letra`, `autor`, `titulo`, `tomo`, `tomo_num`, `total_capitulos`, `frag_inicio`, `frag_fin`, `idioma`, `anno`, `anno_texto`, `traductor`, `editorial`, `fuente_obra`, `temas`, `notas`, `estado_legal`, `uso_permitido`, `licencia`, `condiciones`, `autor_fecha_muerte`, `via_de_libertad`, `motivo`, `cita`, `sha256_original`.
+* **`capitulos`:** mapa estructural real por obra (`obra_id`, `num_capitulo`, `capitulo`, `titulo_cap`, `frag_inicio`, `frag_fin`).
+* **`corpus_doctrinal`:** párrafos íntegros indexados por **folios absolutos** (`0..N`) con sello `sha256_fragmento = sha256(contenido)` y metadatos desnormalizados para consultas directas sin `JOIN`.
+* **`corpus_fts`:** índice booleano FTS5 (`unicode61 remove_diacritics 2`) sincronizado con `corpus_doctrinal`.
+
+Gracias a este estándar único, un mismo cerebro (`cerebro_filosofico_limpio.sqlite.gz`, `cerebro_legal.sqlite.gz` u otros futuros) puede montarse indistintamente en móvil, escritorio, navegador o pipelines de cotejo cruzado sin adaptadores específicos.
+
 ## Licencia
 Código fuente, manifiestos (`llms.txt`) y lanzadores entregados al **Dominio Público (CC0 1.0)** sin reserva de derechos.
