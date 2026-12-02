@@ -23,7 +23,22 @@ public class MainActivity extends AppCompatActivity {
         w = new WebView(this);
         w.getSettings().setJavaScriptEnabled(true);
         w.getSettings().setDomStorageEnabled(true);
-        w.setWebViewClient(new WebViewClient());
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                runOnUiThread(() -> {
+                    try { if (w != null) w.destroy(); } catch (Throwable ignored) {}
+                    recreate();
+                });
+                return true;
+            }
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req != null && req.isForMainFrame()) {
+                    view.postDelayed(() -> view.loadUrl("http://127.0.0.1:8080"), 600);
+                }
+            }
+        });
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void abrirSelectorCartucho() {
@@ -158,5 +173,17 @@ final String ok = fn;
             }).start();
         }
     }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (w != null) {
+            w.onResume();
+            String u = w.getUrl();
+            if (u == null || u.isEmpty() || u.equals("about:blank")) {
+                w.loadUrl("http://127.0.0.1:8080");
+            }
+        }
+    }
+
     public void onBackPressed() { if (w != null && w.canGoBack()) w.goBack(); else super.onBackPressed(); }
 }
