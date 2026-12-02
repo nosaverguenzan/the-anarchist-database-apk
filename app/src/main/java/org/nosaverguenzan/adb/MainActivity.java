@@ -61,7 +61,19 @@ public class MainActivity extends AppCompatActivity {
                     byte[] buf = new byte[65536]; int r;
                     while ((r = in.read(buf)) != -1) fo.write(buf, 0, r);
                 }
-                final String ok = fn;
+                if (!fn.endsWith(".cat.sqlite")) {
+    try {
+        File cfgF = new File(new File(getFilesDir(), "ecosistema_demotico"), "config_nodo.json");
+        String cfg = cfgF.exists() ? new String(java.nio.file.Files.readAllBytes(cfgF.toPath()), "UTF-8") : "{}";
+        if (cfg.contains("\"cartucho_activo\"")) {
+            cfg = cfg.replaceAll("\"cartucho_activo\"\\s*:\\s*\"[^\"]*\"", "\"cartucho_activo\": \"" + fn + "\"");
+        } else {
+            cfg = "{\"cartucho_activo\": \"" + fn + "\"}";
+        }
+        java.nio.file.Files.write(cfgF.toPath(), cfg.getBytes("UTF-8"));
+    } catch (Exception ignored) {}
+}
+final String ok = fn;
                 runOnUiThread(() -> Toast.makeText(this, "Guardado en Descargas: " + ok, Toast.LENGTH_LONG).show());
             } catch (Throwable ex) {
                 runOnUiThread(() -> Toast.makeText(this, "Error descarga: " + ex.getMessage(), Toast.LENGTH_LONG).show());
@@ -126,7 +138,19 @@ public class MainActivity extends AppCompatActivity {
                         byte[] buf = new byte[65536]; int r;
                         while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
                     }
-                    final String ok = fn;
+                    if (!fn.endsWith(".cat.sqlite")) {
+    try {
+        File cfgF = new File(new File(getFilesDir(), "ecosistema_demotico"), "config_nodo.json");
+        String cfg = cfgF.exists() ? new String(java.nio.file.Files.readAllBytes(cfgF.toPath()), "UTF-8") : "{}";
+        if (cfg.contains("\"cartucho_activo\"")) {
+            cfg = cfg.replaceAll("\"cartucho_activo\"\\s*:\\s*\"[^\"]*\"", "\"cartucho_activo\": \"" + fn + "\"");
+        } else {
+            cfg = "{\"cartucho_activo\": \"" + fn + "\"}";
+        }
+        java.nio.file.Files.write(cfgF.toPath(), cfg.getBytes("UTF-8"));
+    } catch (Exception ignored) {}
+}
+final String ok = fn;
                     runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-ok');document.getElementById('imp-out').textContent='Éxito: " + ok + "';setTimeout(()=>location.reload(),900);", null));
                 } catch (Throwable ex) {
                     runOnUiThread(() -> w.evaluateJavascript("setEstado('lbl-imp-cart','st-err');document.getElementById('imp-out').textContent='Error';", null));

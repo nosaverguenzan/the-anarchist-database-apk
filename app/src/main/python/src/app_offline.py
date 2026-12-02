@@ -60,7 +60,8 @@ def rutas():
     return p_c, (p_cat if os.path.exists(p_cat) else p_c)
 
 def ro(p):
-    c = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    c = sqlite3.connect(p)
+    c.execute("PRAGMA query_only = ON")
     c.row_factory = sqlite3.Row
     return c
 
