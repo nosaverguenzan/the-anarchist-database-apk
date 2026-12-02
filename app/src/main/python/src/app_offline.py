@@ -55,7 +55,9 @@ def get_cfg():
 
 def rutas():
     c = get_cfg().get("cartucho_activo")
-    return os.path.join(CART_DIR, c), os.path.join(CART_DIR, c.replace(".sqlite", ".cat.sqlite"))
+    p_c = os.path.join(CART_DIR, c)
+    p_cat = os.path.join(CART_DIR, c.replace(".sqlite", ".cat.sqlite"))
+    return p_c, (p_cat if os.path.exists(p_cat) else p_c)
 
 def ro(p):
     c = sqlite3.connect(f"file:{p}?mode=ro", uri=True)

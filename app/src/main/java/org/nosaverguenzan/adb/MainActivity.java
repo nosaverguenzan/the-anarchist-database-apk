@@ -111,7 +111,15 @@ public class MainActivity extends AppCompatActivity {
                     File dir = new File(new File(getFilesDir(), "ecosistema_demotico"), "cartuchos"); dir.mkdirs();
                     boolean gz = name.endsWith(".gz");
                     String fn = gz ? name.substring(0, name.length() - 3) : name;
-                    if (fn.equals("catalogo_obras.sqlite")) fn = "cerebro_demotico.cat.sqlite";
+                    if (fn.equals("catalogo_obras.sqlite")) {
+    String act = "cerebro_demotico.sqlite";
+    try {
+        String cfg = new String(java.nio.file.Files.readAllBytes(new File(new File(getFilesDir(), "ecosistema_demotico"), "config_nodo.json").toPath()), "UTF-8");
+        int k = cfg.indexOf("\"cartucho_activo\"");
+        if (k >= 0) { int q1 = cfg.indexOf("\"", k + 17) + 1; int q2 = cfg.indexOf("\"", q1); if (q2 > q1) act = cfg.substring(q1, q2); }
+    } catch (Exception ignored) {}
+    fn = act.replace(".sqlite", ".cat.sqlite");
+}
                     try (InputStream rIn = getContentResolver().openInputStream(uri);
                          InputStream in = gz ? new GZIPInputStream(rIn, 65536) : rIn;
                          OutputStream out = new BufferedOutputStream(new FileOutputStream(new File(dir, fn)), 65536)) {
